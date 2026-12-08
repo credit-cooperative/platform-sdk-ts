@@ -8,6 +8,32 @@ export type ErrorResponse = {
     error: string;
     message?: string;
     statusCode?: number;
+    /**
+     * Machine-readable classification, when the error carries one — e.g. NOTHING_TO_BORROW, VERB_TARGET_REFUSED (a contract, token, recipient or destination the operation may not act on), PREFLIGHT_REVERT, IDEMPOTENCY_KEY_REUSED. Absent on errors that do not classify.
+     */
+    reason?: string;
+    /**
+     * Turnkey activity awaiting consensus, on the 409 that reports one. Its PRESENCE is what distinguishes "already pending, go approve this activity" from any other conflict.
+     */
+    activityId?: string;
+    /**
+     * On a PREFLIGHT_REVERT: the contract error the transaction would revert with. Branch on this rather than on the message text. When the called contract reports the failure of another contract it called, these fields identify that inner error; the message names both.
+     */
+    revert?: {
+        /**
+         * The error's name (e.g. "NoLiquidity"), or null when it could not be identified
+         */
+        name: string | null;
+        /**
+         * The error's 4-byte selector as lowercase hex (e.g. "0xc301e07e"), or null when the revert returned too little data to contain one (e.g. a revert with no reason)
+         */
+        selector: string | null;
+        /**
+         * For the two standard errors, which share one selector each: the message of an Error(string) revert, or the code of a Panic as a decimal string. Null for any other error.
+         */
+        reason: string | null;
+    };
+    [key: string]: unknown;
 };
 
 export type Organization = {
@@ -77,6 +103,20 @@ export type Pagination = {
     offset: number;
 };
 
+export type IdParam = {
+    /**
+     * Resource ID
+     */
+    id: string;
+};
+
+export type OrganizationIdParam = {
+    /**
+     * Organization ID
+     */
+    organizationId: string;
+};
+
 export type Token = {
     /**
      * Token unique identifier
@@ -103,7 +143,13 @@ export type Token = {
      */
     decimals: number;
     /**
-     * Underlying asset this token represents (e.g. "USD" for USDC, "ETH" for WETH)
+     * The currency this token is valued in (e.g. "USD" for USDC, "ETH" for WETH). Null when the token has no configured currency and is therefore not valued.
+     */
+    currency?: string | null;
+    /**
+     * Deprecated — use `currency`. Returns the same value and will be removed in a future release.
+     *
+     * @deprecated
      */
     wraps?: string | null;
     /**
@@ -147,6 +193,21 @@ export type Network = {
     nativeCurrencyDecimals?: number | null;
 };
 
+export type Currency = {
+    /**
+     * Currency code. Always upper-case.
+     */
+    symbol: string;
+    /**
+     * Human-readable currency name (e.g. "US Dollar")
+     */
+    displayName?: string | null;
+    /**
+     * Whether the currency is a fiat currency or a crypto asset
+     */
+    kind: 'fiat' | 'crypto';
+};
+
 export type Vault = {
     /**
      * Vault unique identifier
@@ -161,9 +222,21 @@ export type Vault = {
      */
     networkId: string;
     /**
+     * Whether this vault is opted into the public depositor-app surface. When true, the vault's `/v3/vaults/:id/{repayment-schedule,credit-history,redemption-queue,capacity}` routes are available; non-listed vaults 404 on those routes. Not sensitive — this is a public designation of an already-public vault.
+     */
+    publicListingEnabled: boolean;
+    /**
+     * Credit Coop protocol/contract generation ("v1", "v2", or "v3"). Determines which fields apply — several facility and credit-line fields are v3 only. Null when not classified.
+     */
+    protocolVersion: string | null;
+    /**
      * Display label for the vault. Always present; null if not configured.
      */
     label: string | null;
+    /**
+     * Public URL of the vault icon, or null when none is set. When null, fall back to the `url` of the organization's `#logo` entry in `organization.links` (request `expand=organization`).
+     */
+    iconUrl: string | null;
     /**
      * Vault curator organization ID
      */
@@ -192,6 +265,14 @@ export type Vault = {
          * Vault curator (manager) address of the CreditStrategy contract. Retrieved by calling manager() on the creditStrategy.
          */
         vaultCurator?: string | null;
+        /**
+         * Access-control authority that gates the vault deposit whitelist. Set per vault. Null for v2 vaults.
+         */
+        whitelister?: string | null;
+        /**
+         * ERC-7540 Synchronizer contract for one-transaction deposit/redeem. Only for v3 vaults. Null for v2 vaults, or when none is set.
+         */
+        synchronizer?: string | null;
     } | null;
     /**
      * Asset information. Only included when expand includes "assets".
@@ -276,6 +357,10 @@ export type CreditFacility = {
      */
     networkId: string;
     /**
+     * Credit Coop protocol/contract generation ("v1", "v2", or "v3"). Determines which fields apply — several facility and credit-line fields are v3 only. Null when not classified.
+     */
+    protocolVersion: string | null;
+    /**
      * Display label for the credit facility. Always present; null if not configured.
      */
     label: string | null;
@@ -292,42 +377,62 @@ export type CreditFacility = {
      */
     relatedAddresses?: {
         /**
-         * Spigot contract address. Captures and routes borrower revenue to debt repayment.
+         * v1/v2 only. Spigot contract address. Captures and routes borrower revenue to debt repayment. Null for v3 facilities (no spigot layer).
          */
         spigot?: string | null;
         /**
-         * Address authorized to borrow, repay, and close credit lines
+         * Address authorized to borrow, repay, and close credit lines. Present on all versions.
          */
         borrower?: string | null;
         /**
-         * Credit facility administrator address
+         * v1/v2 only. Credit facility administrator address. Null for v3 facilities.
          */
         admin?: string | null;
         /**
-         * Address authorized to execute revenue claims on the Spigot
+         * v1/v2 only. Address authorized to execute revenue claims on the Spigot. Null for v3 facilities.
          */
         spigotOperator?: string | null;
         /**
-         * Escrow contract address. Holds collateral posted by the borrower and enforces the minimum collateral ratio.
+         * v2 only. Escrow contract address. Holds collateral posted by the borrower and enforces the minimum collateral ratio. Null for v1/v3 facilities (v3 collateral lives on the Servicing contract).
          */
         escrow?: string | null;
+        /**
+         * v3 only. The facility's bound Servicing contract — the per-borrower hub for covenants, collateral, and cross-default. Null for v1/v2 facilities.
+         */
+        servicing?: string | null;
+        /**
+         * v3 only. Resource ID of the bound Servicing (use with GET /v3/servicings/:id). Null when the Servicing address is not registered, or for v1/v2 facilities.
+         */
+        servicingId?: string | null;
+        /**
+         * v3 only. The ERC-721 CommitmentToken singleton — the NFT contract representing every commitment/credit line in the facility (ownerOf(lineTokenId) is the lender). Facility-wide: the same contract for every line. Null for v1/v2 facilities (no commitment-NFT layer).
+         */
+        commitmentToken?: string | null;
     } | null;
     /**
      * Fee configuration for the Credit Facility. Only included when expand includes "fees".
      */
     fees?: {
         /**
-         * Origination fee (basis points)
+         * Origination fee (basis points). Present on v2 and v3.
          */
-        originationFee: string;
+        originationFee: string | null;
         /**
-         * Swap fee (basis points)
+         * v2 only. Swap fee (basis points). Null for v3.
          */
-        swapFee: string;
+        swapFee: string | null;
         /**
-         * Servicing fee (basis points)
+         * v2 only. Servicing fee (basis points). Null for v3.
          */
-        servicingFee: string;
+        servicingFee: string | null;
+        /**
+         * v3 only. Per-draw fee (basis points, FEE_DRAW). Null for v1/v2.
+         */
+        drawFee: string | null;
+        /**
+         * v3 only. Per-repay fee (basis points, FEE_REPAY). Null for v1/v2.
+         */
+        repayFee: string | null;
     } | null;
     /**
      * Active credit lines and open proposals counts. Only included when expand includes "counts".
@@ -343,7 +448,7 @@ export type CreditFacility = {
         openProposals: number;
     } | null;
     /**
-     * On-chain contract status. Only included when expand includes "status".
+     * On-chain status for this facility. Only included when expand includes "status". An open facility may report LIQUIDATABLE when its borrower is in cross-default; once a facility is closed it reports REPAID and reflects only its own terminal outcome, never absorbing the borrower's wider default state. Borrower-wide default and covenant breach levels are reported per cross-default group on GET /v3/borrowers (expand=status).
      */
     status?: {
         /**
@@ -354,6 +459,10 @@ export type CreditFacility = {
          * Human-readable status label. UNKNOWN is returned when the on-chain status code is outside the known range (e.g., a new status added by a future contract version).
          */
         label: 'UNINITIALIZED' | 'ACTIVE' | 'LIQUIDATABLE' | 'REPAID' | 'INSOLVENT' | 'ABORTED' | 'UNKNOWN';
+        /**
+         * Whether this specific facility is closed (terminal). Always present whenever status is present (the entire status object is omitted when unavailable). For a closed facility code/label report REPAID; for an open facility they may additionally reflect borrower-wide cross-default (LIQUIDATABLE).
+         */
+        facilityClosed: boolean;
     } | null;
     /**
      * On-chain collateral state from the Escrow contract. Only included when expand includes "collateral". Null when the facility has no escrow, RPC is unavailable, or the facility predates the Escrow architecture.
@@ -401,6 +510,39 @@ export type CreditFacility = {
             usdValue: string | null;
         }>;
     } | null;
+    /**
+     * v3 only. Facility-level aggregates for the facility's single asset: native-unit amounts plus `creditLimitUsd` (the total credit limit in USD). Only included when expand includes "totals". Null for v1/v2 facilities — their credit lines can use different tokens, so a single-asset total (and one `decimals`) is not meaningful (use the USD totals on GET /v3/credit-facilities/{id}/credit-lines instead). Also null for a v3 facility when the on-chain read is unavailable; use protocolVersion to distinguish the two cases.
+     */
+    totals?: {
+        /**
+         * The facility's total committed credit across its active credit lines, raw uint256 — divide by 10^decimals for a human-readable value. Closed lines no longer count toward the commitment.
+         */
+        totalCommitment: string | null;
+        /**
+         * The facility's total credit limit in USD — totalCommitment priced in `token` at request time, as a human-readable decimal string. Null when totalCommitment is null, decimals is unavailable, or the token is unpriced. (For v1/v2, use creditLimitUsd on GET /v3/credit-facilities/{id}/credit-lines instead.)
+         */
+        creditLimitUsd: string | null;
+        /**
+         * The facility's total drawn principal across its credit lines, raw uint256 — divide by 10^decimals for a human-readable value.
+         */
+        totalDrawn: string | null;
+        /**
+         * Facility-default draw rate in basis points (DRAWN_RATE_BPS) — interest on drawn principal. Individual commitments may override this; see each credit line's drawRate for the effective per-line rate. Null if the facility exposes no per-facility rate getter (e.g. TIERED).
+         */
+        drawnRate: string | null;
+        /**
+         * Facility-default undrawn rate in basis points (UNDRAWN_RATE_BPS) — interest on the undrawn commitment. Individual commitments may override this; see each credit line's facilityRate for the effective per-line rate. Null if the facility exposes no per-facility rate getter (e.g. TIERED).
+         */
+        undrawnRate: string | null;
+        /**
+         * The single ERC-20 asset every credit line in the facility is denominated in — the unit of totalCommitment and totalDrawn.
+         */
+        token: string | null;
+        /**
+         * Decimals of the facility asset (token), for formatting the raw amounts above.
+         */
+        decimals: number | null;
+    } | null;
 };
 
 export type CreditLine = {
@@ -421,15 +563,15 @@ export type CreditLine = {
      */
     principal?: string | null;
     /**
-     * Total interest balance (raw uint256 — divide by 10^decimals to get human-readable value). Open lines: interestAccrued + interestRepaid. Closed lines: interestRepaid.
+     * Total interest held by the credit line: the sum of interestAccrued and interestRepaid (raw uint256 — divide by 10^decimals to get human-readable value).
      */
     interestBalance?: string | null;
     /**
-     * Interest accrued (raw uint256 — divide by 10^decimals to get human-readable value)
+     * Interest accrued and owed by the borrower but not yet repaid (raw uint256 — divide by 10^decimals to get human-readable value).
      */
     interestAccrued?: string | null;
     /**
-     * Interest repaid (raw uint256 — divide by 10^decimals to get human-readable value)
+     * Interest already repaid by the borrower into the credit line and held for the lender to claim/withdraw; resets to zero once the lender claims/withdraws it (raw uint256 — divide by 10^decimals to get human-readable value).
      */
     interestRepaid?: string | null;
     /**
@@ -445,11 +587,11 @@ export type CreditLine = {
      */
     isOpen?: boolean | null;
     /**
-     * Whether the credit line is restricted
+     * Whether the credit line is restricted. Null for v3 (no equivalent).
      */
     isRestricted?: boolean | null;
     /**
-     * Early withdrawal fee in basis points
+     * Early withdrawal fee in basis points. Null for v3 (no equivalent).
      */
     earlyWithdrawalFee?: string | null;
     /**
@@ -469,7 +611,7 @@ export type CreditLine = {
      */
     apyPct?: number | null;
     /**
-     * Transaction hash of the AddCredit event that created this line
+     * Transaction hash of the event that created this line: AddCredit for v1/v2, Originated for v3. Null for a refinanced v3 commitment.
      */
     createdTxHash?: string | null;
     /**
@@ -477,17 +619,37 @@ export type CreditLine = {
      */
     createdBlockNumber?: number | null;
     /**
-     * Timestamp when this credit line was created
+     * Timestamp when this credit line was created. May be null for refinanced commitments.
      */
     createdAt?: string | null;
+    /**
+     * v3 only. Canonical par value of the commitment (drawn + interestOwed + claimable + undrawn residual), raw uint256. Null for v2. As of the last on-chain accrual checkpoint.
+     */
+    commitmentValue?: string | null;
+    /**
+     * v3 only. Repaid/closed proceeds currently claimable by the commitment owner, raw uint256. Null for v2.
+     */
+    claimable?: string | null;
+    /**
+     * v3 only. Facility kind — the on-chain contract class name. One of "RevolvingCreditFacility", "TermLoanFacility", "DelayedDrawTermLoanFacility", "TieredFacility". Null for v2.
+     */
+    facilityKind?: 'RevolvingCreditFacility' | 'TermLoanFacility' | 'DelayedDrawTermLoanFacility' | 'TieredFacility';
+    /**
+     * v3 only. Cross-default (impairment) flag for the position's borrower. Null for v2.
+     */
+    isDefaulted?: boolean | null;
+    /**
+     * v3 only. Repayment-queue seniority of this commitment (raw uint256; the on-chain terms.priority). Sort by it client-side if you need a strict seniority ordering — the array is not guaranteed to be priority-sorted. Closed lines report `0` (on-chain storage is cleared on close), so drop closed lines before sorting. Null for v1/v2.
+     */
+    priority?: string | null;
     /**
      * Only included when expand=fees is specified. Null if fetching failed.
      */
     fees?: {
         /**
-         * Total origination fees paid for this credit line (raw uint256 — divide by 10^decimals to get human-readable value)
+         * Origination fees for this credit line (raw uint256 — divide by 10^decimals to get human-readable value). Null if unavailable.
          */
-        originationFees: string;
+        originationFees: string | null;
     } | null;
     /**
      * Error message if fetching this credit line failed. Other fields will be null.
@@ -495,30 +657,231 @@ export type CreditLine = {
     error?: string | null;
 };
 
-export type VaultCreditLineRelatedAddresses = {
+export type Servicing = {
     /**
-     * SecuredLine contract address for this credit line
+     * Servicing unique identifier
      */
-    facility: string | null;
+    id: string;
     /**
-     * Organization ID of the borrower associated with the facility address. Null if the facility address is not registered.
+     * Servicing contract address
      */
-    facilityOrganizationId: string | null;
-};
-
-export type FacilityCreditLineRelatedAddresses = {
+    address: string;
     /**
-     * Lender address (owner of the credit line NFT)
+     * CAIP-2 network identifier
      */
-    lender: string;
+    networkId: string;
     /**
-     * Lending vault address associated with the lender
+     * Borrower organization ID
      */
-    vault?: string | null;
+    organizationId: string | null;
     /**
-     * Vault curator address for the lender
+     * On-chain cross-default health of the servicing. Only included when expand includes "status".
      */
-    vaultCurator?: string | null;
+    status?: {
+        /**
+         * Whether the servicing has been wound down (terminal). Null when unavailable.
+         */
+        closed: boolean | null;
+        /**
+         * Whether the borrower is in cross-default — one covenant breach gates every facility under this servicing. Null when unavailable.
+         */
+        isDefaulted: boolean | null;
+        /**
+         * Worst covenant breach level across the servicing. Null when it cannot be determined.
+         */
+        breachLevel: 'NONE' | 'CURING' | 'DEFAULTED';
+    } | null;
+    /**
+     * The accounting unit every raw amount on this servicing (collateral value, capacity) is denominated in. Only included when expand includes "asset".
+     */
+    asset?: {
+        /**
+         * Address of the accounting asset. Null when the servicing has no facilities yet or it could not be resolved.
+         */
+        token: string | null;
+        /**
+         * Decimals of the accounting asset — divide any raw uint256 amount by 10^decimals to get a human-readable value. Null when unavailable.
+         */
+        decimals: number | null;
+    } | null;
+    /**
+     * Organization details with links. Only included when expand includes "organization".
+     */
+    organization?: Organization | null;
+    /**
+     * Servicer (owner), borrower, and trustee addresses. Only included when expand includes "related-addresses".
+     */
+    relatedAddresses?: {
+        /**
+         * The servicer — the owner of this Servicing hub (gates servicing actions). Distinct from the borrower and trustee.
+         */
+        owner: string | null;
+        /**
+         * The borrower this servicing serves.
+         */
+        borrower: string | null;
+        /**
+         * Recipient of seized collateral on liquidation.
+         */
+        trustee: string | null;
+    } | null;
+    /**
+     * The shared collateral pool, one entry per registered collateral. Only included when expand includes "collateral".
+     */
+    collateral?: Array<{
+        /**
+         * Collateral contract address.
+         */
+        address: string;
+        /**
+         * Share of this collateral's value that counts toward the borrowing base, in basis points (10000 = 100%). Null if unavailable.
+         */
+        advanceRateBps: number | null;
+        /**
+         * Raw mark-to-market value (uint256) denominated in `asset` — divide by 10^`decimals` for the human amount. Null if unavailable.
+         */
+        value: string | null;
+        /**
+         * Decimals of `asset` — the shared precision of `value` and `valueUsd`. Null when the denomination could not be determined, or when `asset` is known but its on-chain `decimals()` read failed.
+         */
+        decimals: number | null;
+        /**
+         * USD value as a human-readable decimal string, priced in `asset`. This is the correct number for the LTV sum (the server picks the right per-collateral token). Null when `asset` is unpriced or the denomination could not be determined.
+         */
+        valueUsd: string | null;
+        /**
+         * Breach level reported by this collateral. Null if unavailable.
+         */
+        level: 'NONE' | 'CURING' | 'DEFAULTED';
+        /**
+         * The ERC-20 token that `value` and `valueUsd` are denominated in (so `asset`, `value`, `decimals`, and `valueUsd` are all mutually consistent). For a normal deposited-token collateral this is the same as `collateralToken`. It differs only for a revenue collateral, whose `value` is a fixed appraisal expressed in the facility's accounting unit rather than in the revenue token it collects — there `asset` is that accounting unit. Null when the denomination could not be determined.
+         */
+        asset: string | null;
+        /**
+         * The collateral's underlying on-chain token — use this for a "Token" column. For a deposited-token collateral it is the escrowed token; for a revenue collateral it is the token the revenue is paid in. Null for a collateral that pledges a contract rather than a token. Usually equals `asset`; it differs only for a revenue collateral (valued in the accounting unit, not the revenue token) — in that case use `valueUsd`/`asset`/`decimals` for the numbers and `collateralToken` only for display.
+         */
+        collateralToken: string | null;
+        /**
+         * Whether this collateral has been released. A released collateral no longer backs the borrowing base, so exclude it when summing `valueUsd` into a collateral-coverage total (its `valueUsd` is still reported). Null if unavailable.
+         */
+        released: boolean | null;
+        /**
+         * The escrow owner that gates deposit/withdraw actions. Null if unavailable.
+         */
+        owner: string | null;
+    }> | null;
+    /**
+     * The facilities bound to this servicing. Only included when expand includes "facilities".
+     */
+    facilities?: Array<{
+        /**
+         * Facility contract address.
+         */
+        address: string;
+        /**
+         * Resource ID of the facility (use with GET /v3/credit-facilities/:id). Null when the facility address is not registered.
+         */
+        facilityId: string | null;
+        /**
+         * Organization ID of the facility, when registered.
+         */
+        organizationId: string | null;
+    }> | null;
+    /**
+     * Shared borrowing-base aggregates across every facility. Only included when expand includes "capacity". All amounts are raw uint256 in the accounting unit — divide by 10^decimals.
+     */
+    capacity?: {
+        /**
+         * The shared borrowing base. Null if unavailable.
+         */
+        totalAdvancedValue: string | null;
+        /**
+         * Total drawn across all facilities. Null if unavailable.
+         */
+        totalDrawn: string | null;
+        /**
+         * Total committed across all facilities. Null if unavailable.
+         */
+        totalCommitted: string | null;
+        /**
+         * Borrowing base remaining for new draws (floored at 0). Null when an input is unavailable.
+         */
+        remainingDrawCapacity: string | null;
+        /**
+         * Borrowing base remaining for new originations (floored at 0). Null when an input is unavailable.
+         */
+        remainingOriginationCapacity: string | null;
+    } | null;
+    /**
+     * Per-covenant breach levels behind the cross-default status. Only included when expand includes "covenants".
+     */
+    covenants?: Array<{
+        /**
+         * Covenant contract address.
+         */
+        address: string;
+        /**
+         * Breach level for this covenant. Null if unavailable.
+         */
+        level: 'NONE' | 'CURING' | 'DEFAULTED';
+        /**
+         * Grace period in seconds before a breach escalates from CURING to DEFAULTED. Null if unavailable, or for a collateral entry (collaterals also appear here but expose no cure window).
+         */
+        cureWindow: string | null;
+        /**
+         * Covenant contract class name (from on-chain kind()) — one of the six threshold classes "GreaterThanCovenant", "AtLeastCovenant", "LessThanCovenant", "AtMostCovenant", "EqualCovenant", "NotEqualCovenant", or "InvariantCovenant", "MaturityCovenant", "AttestationCovenant", "SigningAuthorityCovenant" (a collateral entry surfaces its adapter class name instead). Determines which "params" are present. Null if unavailable.
+         */
+        kind: string | null;
+        /**
+         * Unix timestamp (seconds) this covenant entered DEFAULTED, as a raw uint256 string. "0" means not currently defaulted. Null if unavailable.
+         */
+        defaultedSince: string | null;
+        /**
+         * Kind-specific covenant configuration. Present for every recognized covenant family (threshold, invariant, maturity, attestation, signing-authority), with only that family's fields populated; null for collateral entries and unrecognized kinds.
+         */
+        params: {
+            /**
+             * Contract the covenant reads to evaluate compliance (threshold and invariant covenants).
+             */
+            target?: string | null;
+            /**
+             * View-call calldata read on "target" to obtain the reading, as raw hex (threshold and invariant covenants).
+             */
+            callData?: string | null;
+            /**
+             * Comparison operator applied to the reading vs. threshold, derived from the covenant class name (threshold covenants only).
+             */
+            op?: 'GT' | 'GTE' | 'LT' | 'LTE' | 'EQ' | 'NEQ';
+            /**
+             * Value the reading is compared against, as a raw uint256 string (threshold covenants only).
+             */
+            threshold?: string | null;
+            /**
+             * keccak256 of the expected staticcall return, as a bytes32 hex string (Invariant only).
+             */
+            expectedHash?: string | null;
+            /**
+             * Credit facility whose commitment maturities the covenant watches (Maturity only).
+             */
+            facility?: string | null;
+            /**
+             * Wallet that must submit periodic attestations (SigningAuthority only).
+             */
+            signer?: string | null;
+            /**
+             * Seconds an attestation stays fresh, as a raw uint256 string (SigningAuthority only).
+             */
+            attestationWindow?: string | null;
+            /**
+             * Deploy timestamp (unix seconds, raw uint256 string) anchoring the first attestation deadline (SigningAuthority only).
+             */
+            deployedAt?: string | null;
+            /**
+             * Party authorized to declare/cure off-chain breaches (Attestation only).
+             */
+            servicer?: string | null;
+        } | null;
+    }> | null;
 };
 
 export type ListNetworksData = {
@@ -538,6 +901,24 @@ export type ListNetworksResponses = {
 };
 
 export type ListNetworksResponse = ListNetworksResponses[keyof ListNetworksResponses];
+
+export type ListCurrenciesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v3/platform/currencies';
+};
+
+export type ListCurrenciesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        currencies: Array<Currency>;
+    };
+};
+
+export type ListCurrenciesResponse = ListCurrenciesResponses[keyof ListCurrenciesResponses];
 
 export type ListTokensData = {
     body?: never;
@@ -594,6 +975,26 @@ export type GetPlatformStatsResponses = {
          * Cumulative total borrowed in USD (all time). Returned as a string to avoid floating-point precision loss.
          */
         totalBorrowedUsd: string;
+        /**
+         * Total number of borrow entries across all organizations.
+         */
+        borrowCount: number;
+        /**
+         * Total number of repay entries across all organizations (principal + interest).
+         */
+        repayCount: number;
+        /**
+         * Number of principal repay entries across all organizations.
+         */
+        repayPrincipalCount: number;
+        /**
+         * Number of interest repay entries across all organizations.
+         */
+        repayInterestCount: number;
+        /**
+         * True when one or more outstanding balances could not be valued in USD and were counted as zero, so `activeLoansUsd` is off by an unknown amount in an unknown direction — a balance is a net, so an omitted one may have been negative. Read it as a partial valuation, not as a bound. False means every outstanding balance was valued. Only `activeLoansUsd` is affected; the historical totals are unaffected.
+         */
+        valuationIncomplete: boolean;
     };
 };
 
@@ -680,13 +1081,17 @@ export type GetPlatformTimeSeriesResponses = {
              */
             repayInterestUsd: string;
             /**
-             * Cumulative outstanding principal in USD at end of period.
+             * Outstanding principal in USD at the end of the period, including borrowing carried in from before the requested window. Reported for every period, so this reads as a continuous balance rather than only where activity occurred. Each period is valued at its own end date, so a quiet period can still report a different figure from the one before it: the position carried forward, its valuation did not. Only for a book held entirely in stablecoins does the figure repeat verbatim.
              */
             netOutstandingUsd: string;
             /**
-             * Cumulative total volume in USD (borrow + repaid principal + interest) accumulated across the returned periods.
+             * Cumulative total volume in USD (borrow + repaid principal + interest) through the end of the period, including volume from before the requested window.
              */
             cumulativeVolumeUsd: string;
+            /**
+             * True when one or more balances outstanding at the end of this period could not be valued in USD and were counted as zero, so `netOutstandingUsd` is off by an unknown amount in an unknown direction — a balance is a net, so an omitted one may have been negative. Read it as a partial valuation, not as a bound. Reported per period rather than for the series as a whole, so a balance that became valuable later flags only the periods it actually affected. The other figures in the period are unaffected.
+             */
+            valuationIncomplete: boolean;
         }>;
     };
 };
@@ -819,6 +1224,10 @@ export type ListApiKeysErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -839,6 +1248,10 @@ export type ListApiKeysResponses = {
             revokedAt?: string | null;
             createdAt: string;
             updatedAt: string;
+            /**
+             * The write actions this key may take, as `verbAllowlist` scope names. Empty means none of them; null means a legacy key with full access.
+             */
+            verbAllowlist?: unknown;
         }>;
     };
 };
@@ -856,9 +1269,17 @@ export type CreateApiKeyData = {
          */
         name: string;
         /**
-         * Number of days until the key expires
+         * Number of days until the key expires, a whole number from 1 to 3650. Omit for no expiry. When the caller is itself an API key that expires, the new key expires no later than it does — an omitted or later expiry is shortened to match, and the response's `expiresAt` is the value stored.
          */
         expiresInDays?: number;
+        /**
+         * The WRITE actions this key may take: the on-chain verbs, self-reporting cashflows, and the key-management routes. Nothing else is governed by this field.
+         *
+         * READ access is not listed here and is never withheld. A key always reaches its own organization's read endpoints (ledger, vaults, credit facilities, servicings, borrowers, org multisigs, analytics, and the send and activity reads), whatever this list says — so specify only the write actions you want, and omit the field entirely for a read-only key.
+         *
+         * The list is exactly what the key may do: an action added to the platform later is NOT included, and the scope is fixed at creation, so revoke the key and issue a new one to change it. A key that holds `api-keys-create` may create keys with only the write actions it holds itself.
+         */
+        verbAllowlist?: Array<'borrow' | 'repay' | 'accept-prepare' | 'refinance-prepare' | 'set-fees-prepare' | 'revoke-consent' | 'accept-submit' | 'refinance-submit' | 'set-fees-submit' | 'api-keys-create' | 'api-keys-revoke' | 'self-report'>;
     };
     path?: never;
     query?: never;
@@ -874,6 +1295,10 @@ export type CreateApiKeyErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -897,6 +1322,10 @@ export type CreateApiKeyResponses = {
         fullKey: string;
         expiresAt?: string | null;
         createdAt: string;
+        /**
+         * The write actions this key may take, as `verbAllowlist` scope names. Empty means none of them.
+         */
+        verbAllowlist?: Array<string>;
         message: string;
     };
 };
@@ -921,6 +1350,10 @@ export type RevokeApiKeyErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -977,6 +1410,10 @@ export type ListBorrowsData = {
          * Optional filter. Credit facility (SecuredLine) contract address; restricts results to a single facility. Omit to return all facilities for the organization.
          */
         facilityAddress?: string;
+        /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
     };
     url: '/v3/ledger/borrows';
 };
@@ -1024,9 +1461,27 @@ export type ListBorrowsResponses = {
              */
             amountUsd?: string | null;
             /**
-             * Token symbol stored verbatim from source.
+             * Deprecated — use `tokenSymbol` (the asset that moved) and `symbol` (the currency it is valued in). This field returns `tokenSymbol ?? symbol` and will be removed in a future release.
+             *
+             * @deprecated
              */
             currency: string;
+            /**
+             * The currency this amount is valued in. Null when the asset has no configured currency, in which case `amountUsd` is also null.
+             */
+            symbol: string | null;
+            /**
+             * Ticker of the asset that moved, as recorded at the time. Null for off-chain rows.
+             */
+            tokenSymbol: string | null;
+            /**
+             * Contract address (EVM) or mint (Solana) of the asset that moved. Null for off-chain rows.
+             */
+            tokenAddress: string | null;
+            /**
+             * CAIP-2 network the asset lives on. Null for off-chain rows.
+             */
+            tokenNetworkId: string | null;
             occurredAt: string;
             /**
              * Origin of the data, e.g. `blockchain:ethereum`, `blockchain:base`.
@@ -1100,6 +1555,10 @@ export type ListRepaysData = {
          * Optional filter. Credit facility (SecuredLine) contract address; restricts results to a single facility. Omit to return all facilities for the organization.
          */
         facilityAddress?: string;
+        /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
     };
     url: '/v3/ledger/repays';
 };
@@ -1150,7 +1609,28 @@ export type ListRepaysResponses = {
              * USD value at time of entry. Returned as a string. May be `null` when no historical price is available for the currency.
              */
             amountUsd?: string | null;
+            /**
+             * Deprecated — use `tokenSymbol` (the asset that moved) and `symbol` (the currency it is valued in). This field returns `tokenSymbol ?? symbol` and will be removed in a future release.
+             *
+             * @deprecated
+             */
             currency: string;
+            /**
+             * The currency this amount is valued in. Null when the asset has no configured currency, in which case `amountUsd` is also null.
+             */
+            symbol: string | null;
+            /**
+             * Ticker of the asset that moved, as recorded at the time. Null for off-chain rows.
+             */
+            tokenSymbol: string | null;
+            /**
+             * Contract address (EVM) or mint (Solana) of the asset that moved. Null for off-chain rows.
+             */
+            tokenAddress: string | null;
+            /**
+             * CAIP-2 network the asset lives on. Null for off-chain rows.
+             */
+            tokenNetworkId: string | null;
             occurredAt: string;
             dataSource: string;
             networkId: string;
@@ -1291,12 +1771,40 @@ export type ListCashflowTransfersResponses = {
              * USD value at time of entry. Returned as a string. May be `null` when no historical price is available for the currency.
              */
             amountUsd?: string | null;
+            /**
+             * Deprecated — use `tokenSymbol` (the asset that moved) and `symbol` (the currency it is valued in). This field returns `tokenSymbol ?? symbol` and will be removed in a future release.
+             *
+             * @deprecated
+             */
             currency: string;
+            /**
+             * The currency this amount is valued in. Null when the asset has no configured currency, in which case `amountUsd` is also null.
+             */
+            symbol: string | null;
+            /**
+             * Ticker of the asset that moved, as recorded at the time. Null for off-chain rows.
+             */
+            tokenSymbol: string | null;
+            /**
+             * Contract address (EVM) or mint (Solana) of the asset that moved. Null for off-chain rows.
+             */
+            tokenAddress: string | null;
+            /**
+             * CAIP-2 network the asset lives on. Null for off-chain rows.
+             */
+            tokenNetworkId: string | null;
             occurredAt: string;
             dataSource: string;
             networkId?: string | null;
             transactionHash?: string | null;
+            /**
+             * Position within the transaction: the log index for EVM; the outer instruction index for Solana.
+             */
             logIndex?: number | null;
+            /**
+             * Solana only: position of the inner instruction within its outer instruction; null for top-level instructions and EVM.
+             */
+            innerIndex?: number | null;
             createdAt: string;
             /**
              * Display name of the owning organization.
@@ -1312,6 +1820,200 @@ export type ListCashflowTransfersResponses = {
 };
 
 export type ListCashflowTransfersResponse = ListCashflowTransfersResponses[keyof ListCashflowTransfersResponses];
+
+export type ListFundMovementsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Organization ID (must be an org the caller is a member of, or a public org if caller is a vault curator).
+         */
+        organizationId: string;
+        /**
+         * Optional filter. Inclusive start date (YYYY-MM-DD); restricts results to `occurredAt >= startDate` (or `snapshotDate` for collateral-snapshots). Omit to leave the start unbounded.
+         */
+        startDate?: string;
+        /**
+         * Optional filter. EXCLUSIVE end date (YYYY-MM-DD, UTC); restricts results to `occurredAt < endDate`. Omit to leave the end unbounded.
+         */
+        endDate?: string;
+        /**
+         * Maximum records returned. `format=json`: default 100, capped at 1000. `format=csv|event-stream`: default and cap 1,000,000. Larger values are silently clamped.
+         */
+        limit?: number;
+        /**
+         * Number of records to skip from the start. Ignored when `format=csv` or `format=event-stream`.
+         */
+        offset?: number;
+        /**
+         * Response format. `json` returns paginated JSON. `csv` streams a CSV file download. `event-stream` returns Server-Sent Events: each row is a named `entry` event; a final `done` event carries `{"total": N}`.
+         */
+        format?: 'json' | 'csv' | 'event-stream';
+        /**
+         * Optional filter. CAIP-2 network identifier; matches the source OR the destination network. Omit to return all networks.
+         */
+        networkId?: string;
+        /**
+         * Optional filter. Kind of movement.
+         */
+        kind?: 'swap' | 'bridge' | 'forward' | 'return' | 'rails_action' | 'offramp';
+        /**
+         * Optional filter. Provider that executed it.
+         */
+        provider?: 'atum' | 'cowswap' | 'cctp' | 'rails' | 'brale';
+        /**
+         * Optional filter. Movement status.
+         */
+        status?: 'pending' | 'expired' | 'failed' | 'refunded' | 'cancelled' | 'completed';
+    };
+    url: '/v3/ledger/rail-flows';
+};
+
+export type ListFundMovementsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type ListFundMovementsError = ListFundMovementsErrors[keyof ListFundMovementsErrors];
+
+export type ListFundMovementsResponses = {
+    /**
+     * Fund movements.
+     */
+    200: {
+        entries: Array<{
+            id: string;
+            organizationId: string;
+            movementKey: string;
+            kind: 'swap' | 'bridge' | 'forward' | 'return' | 'rails_action' | 'offramp';
+            provider: 'atum' | 'cowswap' | 'cctp' | 'rails' | 'brale';
+            status: 'pending' | 'expired' | 'failed' | 'refunded' | 'cancelled' | 'completed';
+            /**
+             * Why the movement is in this status: a fixed code (e.g. `atum_gateway_only` = closed on the gateway's word alone, not confirmed on-chain), or the verbatim on-chain `ActionFailed.reason`. EXTERNAL, UNTRUSTED TEXT: render it as plain text, never as HTML.
+             */
+            statusReason?: string | null;
+            sourceNetworkId: string;
+            sourceAccount?: string | null;
+            sourceTokenAddress?: string | null;
+            sourceTokenSymbol?: string | null;
+            sourceDecimals?: number | null;
+            /**
+             * Raw base-10 integer in the token's smallest unit. Null when not known (yet).
+             */
+            sourceAmountRaw?: string | null;
+            /**
+             * The raw amount scaled by the token decimals (exact string math). Null when the raw amount is unknown or the decimals are unknown; decimals are never assumed.
+             */
+            sourceAmount?: string | null;
+            /**
+             * Raw base-10 integer in the token's smallest unit. Null when not known (yet).
+             */
+            sourceMaxAmountRaw?: string | null;
+            /**
+             * The raw amount scaled by the token decimals (exact string math). Null when the raw amount is unknown or the decimals are unknown; decimals are never assumed.
+             */
+            sourceMaxAmount?: string | null;
+            /**
+             * Raw base-10 integer in the token's smallest unit. Null when not known (yet).
+             */
+            sourceAmountSettledRaw?: string | null;
+            /**
+             * The raw amount scaled by the token decimals (exact string math). Null when the raw amount is unknown or the decimals are unknown; decimals are never assumed.
+             */
+            sourceAmountSettled?: string | null;
+            sourceTransactionHash: string;
+            destNetworkId?: string | null;
+            destChainRef?: string | null;
+            destAccount?: string | null;
+            destAsset?: string | null;
+            destTokenAddress?: string | null;
+            destTokenSymbol?: string | null;
+            destDecimals?: number | null;
+            /**
+             * Raw base-10 integer in the token's smallest unit. Null when not known (yet).
+             */
+            destAmountMinRaw?: string | null;
+            /**
+             * The raw amount scaled by the token decimals (exact string math). Null when the raw amount is unknown or the decimals are unknown; decimals are never assumed.
+             */
+            destAmountMin?: string | null;
+            /**
+             * Raw base-10 integer in the token's smallest unit. Null when not known (yet).
+             */
+            destAmountRaw?: string | null;
+            /**
+             * The raw amount scaled by the token decimals (exact string math). Null when the raw amount is unknown or the decimals are unknown; decimals are never assumed.
+             */
+            destAmount?: string | null;
+            destTransactionHash?: string | null;
+            /**
+             * Raw base-10 integer in the token's smallest unit. Null when not known (yet).
+             */
+            feeMaxRaw?: string | null;
+            /**
+             * The raw amount scaled by the token decimals (exact string math). Null when the raw amount is unknown or the decimals are unknown; decimals are never assumed.
+             */
+            feeMax?: string | null;
+            /**
+             * Raw base-10 integer in the token's smallest unit. Null when not known (yet).
+             */
+            feeActualRaw?: string | null;
+            /**
+             * The raw amount scaled by the token decimals (exact string math). Null when the raw amount is unknown or the decimals are unknown; decimals are never assumed.
+             */
+            feeActual?: string | null;
+            /**
+             * Set only when the fee is NOT in the source token.
+             */
+            feeAsset?: string | null;
+            feeDecimals?: number | null;
+            /**
+             * Raw base-10 integer in the token's smallest unit. Null when not known (yet).
+             */
+            refundedAmountRaw?: string | null;
+            /**
+             * The raw amount scaled by the token decimals (exact string math). Null when the raw amount is unknown or the decimals are unknown; decimals are never assumed.
+             */
+            refundedAmount?: string | null;
+            refundTransactionHash?: string | null;
+            vendorRef?: string | null;
+            /**
+             * Vendor identifiers and facts, verbatim (external text; render as text).
+             */
+            vendorRefs?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Set when the vendor API and the chain disagreed on an amount: `{ entries: [{ field, apiValue, chainValue, at }] }`. The amount columns hold the chain value. Null = never disagreed.
+             */
+            amountConflict?: {
+                [key: string]: unknown;
+            } | null;
+            legTransferIds: Array<string>;
+            occurredAt: string;
+            closedAt?: string | null;
+            createdAt: string;
+            updatedAt: string;
+        }>;
+        pagination: Pagination;
+    };
+};
+
+export type ListFundMovementsResponse = ListFundMovementsResponses[keyof ListFundMovementsResponses];
 
 export type ListCumulativeCashflowsData = {
     body?: never;
@@ -1409,7 +2111,16 @@ export type ListCumulativeCashflowsResponses = {
              * USD value at time of entry. Returned as a string. May be `null` when no historical price is available for the currency.
              */
             amountUsd?: string | null;
+            /**
+             * Deprecated — use `tokenSymbol` (the asset that moved) and `symbol` (the currency it is valued in). This field returns `tokenSymbol ?? symbol` and will be removed in a future release.
+             *
+             * @deprecated
+             */
             currency: string;
+            /**
+             * The reported currency of this aggregate.
+             */
+            symbol: string;
             occurredAt: string;
             dataSource: string;
             createdAt: string;
@@ -1483,7 +2194,7 @@ export type ListCumulativeCollateralError = ListCumulativeCollateralErrors[keyof
 
 export type ListCumulativeCollateralResponses = {
     /**
-     * Point-in-time collateral USD snapshots (one row per org per day).
+     * Point-in-time collateral snapshots (one row per org per day).
      */
     200: {
         entries: Array<{
@@ -1492,9 +2203,17 @@ export type ListCumulativeCollateralResponses = {
             organizationName?: string | null;
             webCaptureId: string;
             /**
-             * USD value (6 fractional digits). Returned as a string to avoid floating-point precision loss.
+             * Collateral amount as reported, in `symbol`. Returned as a string to avoid floating-point precision loss. Null on older snapshots recorded before the reported amount was kept.
              */
-            amountUsd: string;
+            amount?: string | null;
+            /**
+             * The currency the collateral was reported in, exactly as reported. Null on older snapshots recorded before the reported currency was kept; those still carry `amountUsd`.
+             */
+            symbol?: string | null;
+            /**
+             * USD value as recorded with the snapshot. Returned as a string. May be `null` when no price was available for `symbol`. `/v3/borrowers/{id}/analytics` reports the collateral value in USD at each day's end of day price.
+             */
+            amountUsd?: string | null;
             snapshotDate: string;
             createdAt: string;
         }>;
@@ -1516,11 +2235,11 @@ export type SubmitSelfReportCashflowsData = {
              */
             amount: number;
             /**
-             * Currency code (stored as-is)
+             * Currency code — e.g. `USD`, `ETH`, `EUR`. Matched against the configured currencies — see `GET /v3/platform/currencies` for the current list. An unrecognised symbol is ACCEPTED rather than rejected.
              */
             currency: string;
             /**
-             * ISO 8601 datetime (e.g. 2026-03-01T14:30:00Z)
+             * ISO 8601 datetime with an explicit timezone (e.g. 2026-03-01T14:30:00Z).
              */
             datetime: string;
             /**
@@ -1539,7 +2258,7 @@ export type SubmitSelfReportCashflowsData = {
              */
             amount: number;
             /**
-             * Currency code (stored as-is)
+             * Currency code — e.g. `USD`, `ETH`, `EUR`. Matched against the configured currencies — see `GET /v3/platform/currencies` for the current list. An unrecognised symbol is ACCEPTED rather than rejected.
              */
             currency: string;
             /**
@@ -1558,7 +2277,7 @@ export type SubmitSelfReportCashflowsData = {
              */
             amount: number;
             /**
-             * Currency code (stored as-is)
+             * Currency code — e.g. `USD`, `ETH`, `EUR`. Matched against the configured currencies — see `GET /v3/platform/currencies` for the current list. An unrecognised symbol is ACCEPTED rather than rejected.
              */
             currency: string;
             /**
@@ -1582,6 +2301,10 @@ export type SubmitSelfReportCashflowsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -1620,15 +2343,32 @@ export type ListVaultsData = {
          * Filter by network ID (CAIP-2 blockchain ID), e.g., `eip155:1` (Ethereum), `eip155:137` (Polygon), `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` (Solana)
          */
         networkId?: string;
+        /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
+        /**
+         * Filter to vaults opted into the public depositor-app surface (or, when false, vaults not opted in). Omit to return both.
+         */
+        publicListingEnabled?: boolean;
         limit?: number;
         offset?: number;
         /**
-         * Comma-separated list of fields to expand. Valid values: "related-addresses" (fetches on-chain addresses: creditStrategy, liquidStrategy, vaultCurator), "assets" (fetches asset info: assetToken, shareToken, decimals, totalAssets, totalLiquidAssets, totalSupply, sharePrice, baseUnit, totalActiveCredit, uninvestedCreditAssets), "organization" (includes full organization object with links), "apy" (fetches 30-day APY from historical sharePrice snapshots), "fees" (fetches managementFee and performanceFee from creditStrategy in basis points).
+         * Comma-separated list of fields to expand. Valid values: "related-addresses" (fetches on-chain addresses: creditStrategy, liquidStrategy, vaultCurator. creditStrategy/liquidStrategy are v2-only and null for v3 vaults (which have no strategy layer); vaultCurator is the vault owner.), "assets" (fetches asset info: assetToken, shareToken, decimals, totalAssets, totalLiquidAssets, totalSupply, sharePrice, baseUnit, totalActiveCredit, uninvestedCreditAssets), "organization" (includes full organization object with links), "apy" (fetches 30-day APY from historical sharePrice snapshots), "fees" (fetches managementFee and performanceFee from creditStrategy in basis points).
          */
         expand?: Array<'related-addresses' | 'assets' | 'organization' | 'apy' | 'fees'>;
     };
     url: '/v3/vaults';
 };
+
+export type ListVaultsErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type ListVaultsError = ListVaultsErrors[keyof ListVaultsErrors];
 
 export type ListVaultsResponses = {
     /**
@@ -1652,7 +2392,7 @@ export type GetVaultData = {
     };
     query?: {
         /**
-         * Comma-separated list of fields to expand. Valid values: "related-addresses" (fetches on-chain addresses: creditStrategy, liquidStrategy, vaultCurator), "assets" (fetches asset info: assetToken, shareToken, decimals, totalAssets, totalLiquidAssets, totalSupply, sharePrice, baseUnit, totalActiveCredit, uninvestedCreditAssets), "organization" (includes full organization object with links), "apy" (fetches 30-day APY from historical sharePrice snapshots), "fees" (fetches managementFee and performanceFee from creditStrategy in basis points).
+         * Comma-separated list of fields to expand. Valid values: "related-addresses" (fetches on-chain addresses: creditStrategy, liquidStrategy, vaultCurator. creditStrategy/liquidStrategy are v2-only and null for v3 vaults (which have no strategy layer); vaultCurator is the vault owner.), "assets" (fetches asset info: assetToken, shareToken, decimals, totalAssets, totalLiquidAssets, totalSupply, sharePrice, baseUnit, totalActiveCredit, uninvestedCreditAssets), "organization" (includes full organization object with links), "apy" (fetches 30-day APY from historical sharePrice snapshots), "fees" (fetches managementFee and performanceFee from creditStrategy in basis points).
          */
         expand?: Array<'related-addresses' | 'assets' | 'organization' | 'apy' | 'fees'>;
     };
@@ -1660,6 +2400,10 @@ export type GetVaultData = {
 };
 
 export type GetVaultErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -1687,7 +2431,7 @@ export type GetVaultLogsData = {
     };
     query?: {
         /**
-         * Response format. "json" returns paginated JSON (default 20, max 1000). "csv" returns a streamed CSV file download. "event-stream" returns Server-Sent Events with each log as a named "log" event and a final "done" event. Event types: AddCredit, CancelDepositRequest, CancelRedeemRequest, Deposit, DepositRequest, IncreaseCredit, ManagerDeposit, ManagerWithdraw, MintManagementShares, MintPerformanceShares, ProcessDepositRequest, ProcessRedeemRequest, RedeemRequest, SetFee, SetManager, StrategyDeposit, StrategyWithdraw, SwapCreditPositionForTokens, VaultDeposit, VaultWithdraw, Withdraw, WithdrawDeposit, WithdrawProfit.
+         * Response format. "json" returns paginated JSON (default 20, max 1000). "csv" returns a streamed CSV file download. "event-stream" returns Server-Sent Events with each log as a named "log" event and a final "done" event.
          */
         format?: 'json' | 'csv' | 'event-stream';
         /**
@@ -1708,6 +2452,10 @@ export type GetVaultLogsData = {
 };
 
 export type GetVaultLogsErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -1743,9 +2491,17 @@ export type GetVaultLogsResponses = {
              */
             address?: string | null;
             /**
-             * Raw uint256 asset amount (use decimals field to interpret). Set for asset-denominated events. Null for share-only events (RedeemRequest, CancelRedeemRequest, MintManagementShares, MintPerformanceShares).
+             * Raw uint256 asset amount (use decimals field to interpret). Set for asset-denominated events. Null for share-only events (RedeemRequest, CancelRedeemRequest, MintManagementShares, MintPerformanceShares). For a v3 CommitmentRepaid this is the vault's NET receipt (principal + interest − fee).
              */
             amount?: string | null;
+            /**
+             * Raw uint256 principal portion of a v3 CommitmentRepaid (gross). Null for all other events.
+             */
+            principal?: string | null;
+            /**
+             * Raw uint256 interest portion of a v3 CommitmentRepaid, NET of the protocol performance fee (interest − fee) — the interest the vault actually receives. Null for all other events.
+             */
+            interest?: string | null;
             /**
              * Token decimals for the amount field
              */
@@ -1811,11 +2567,11 @@ export type GetVaultHistoricalAssetsData = {
     };
     query?: {
         /**
-         * Start date (YYYY-MM-DD, UTC). Defaults to the earliest available snapshot date.
+         * Start date (YYYY-MM-DD, UTC). Defaults to the earliest available snapshot date. A start before 2023-05-15 begins the series at 2023-05-15.
          */
         startDate?: string;
         /**
-         * End date, inclusive (YYYY-MM-DD, UTC). Defaults to the latest available snapshot date.
+         * End date, inclusive (YYYY-MM-DD, UTC). Defaults to the latest available snapshot date. An end after today stops the series at today.
          */
         endDate?: string;
     };
@@ -1823,6 +2579,10 @@ export type GetVaultHistoricalAssetsData = {
 };
 
 export type GetVaultHistoricalAssetsErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -1893,7 +2653,7 @@ export type GetVaultCreditLinesData = {
     };
     query?: {
         /**
-         * Comma-separated list of fields to expand. Valid values: "related-addresses" (includes relatedAddresses with facility address on each credit line), "fees" (includes fees with originationFees on each credit line).
+         * Comma-separated list of fields to expand. Valid values: "related-addresses" (includes relatedAddresses with facility address on each credit line; the addresses are null for non-members, see the endpoint description), "fees" (includes fees with originationFees on each credit line).
          */
         expand?: Array<'related-addresses' | 'fees'>;
     };
@@ -1901,6 +2661,10 @@ export type GetVaultCreditLinesData = {
 };
 
 export type GetVaultCreditLinesErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -1928,9 +2692,34 @@ export type GetVaultCreditLinesResponses = {
         networkId: string;
         creditLines: Array<CreditLine & {
             /**
-             * Present when expand=related-addresses
+             * Related addresses for this credit line. Present only when expand=related-addresses. All fields are null for callers that are not members of the vault's organization.
              */
-            relatedAddresses?: VaultCreditLineRelatedAddresses | null;
+            relatedAddresses?: {
+                /**
+                 * Facility contract address for this credit line (v2: SecuredLine; v3: credit facility)
+                 */
+                facility: string | null;
+                /**
+                 * Organization ID of the borrower associated with the facility address. Null if the facility address is not registered.
+                 */
+                facilityOrganizationId: string | null;
+                /**
+                 * v3 only. The facility's on-chain borrower address. Null for v2.
+                 */
+                borrower?: string | null;
+                /**
+                 * v3 only. The facility's bound Servicing contract address. Null for v2.
+                 */
+                servicing?: string | null;
+                /**
+                 * v3 only. Resource ID of the bound Servicing (use with GET /v3/servicings/:id). Null when the Servicing address is not registered, or for v2.
+                 */
+                servicingId?: string | null;
+            } | null;
+            /**
+             * Borrower's display name. Returned only when this line's borrower-identifying fields are withheld (see the endpoint description); null if none is available. Use it in place of `facilityOrganizationId` to group lines by borrower.
+             */
+            publicAlias?: string | null;
         }>;
         /**
          * Aggregated totals. Values are normalized to the highest decimals across all credit lines. All monetary fields sum across all non-errored lines (open + closed); closed credit lines on-chain can still hold non-zero values.
@@ -2008,6 +2797,10 @@ export type GetVaultLiquidStrategyData = {
 };
 
 export type GetVaultLiquidStrategyErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -2129,6 +2922,10 @@ export type CheckVaultWhitelistErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -2166,11 +2963,20 @@ export type GetVaultPendingDepositsData = {
          */
         id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Comma-separated list of fields to expand. Valid values: "requests" (include a global, oldest-first breakdown of the individual deposit requests behind each consolidated pending amount (date + amounts, FIFO)).
+         */
+        expand?: Array<'requests'>;
+    };
     url: '/v3/vaults/{id}/pending-deposits';
 };
 
 export type GetVaultPendingDepositsErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -2203,6 +3009,31 @@ export type GetVaultPendingDepositsResponses = {
             controller: string;
             pendingAssets: string;
         }>;
+        /**
+         * Individual deposit requests reconstructed (FIFO) from the consolidated pending amounts, oldest first. Only present when expand includes 'requests'.
+         */
+        pendingRequests?: Array<{
+            /**
+             * ERC-7540 controller address that initiated the deposit request.
+             */
+            controller: string;
+            /**
+             * Block timestamp of the deposit request.
+             */
+            requestedAt: string;
+            /**
+             * Original assets requested by this deposit request.
+             */
+            amountRequested: string;
+            /**
+             * Assets of this request still outstanding under FIFO fulfillment.
+             */
+            amountRemaining: string;
+            /**
+             * Transaction hash of the deposit request.
+             */
+            txHash: string;
+        }>;
         decimals: number | null;
     };
 };
@@ -2217,11 +3048,20 @@ export type GetVaultPendingRedemptionsData = {
          */
         id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Comma-separated list of fields to expand. Valid values: "requests" (include a global, oldest-first breakdown of the individual redeem requests behind each consolidated pending amount (date + amounts, FIFO)).
+         */
+        expand?: Array<'requests'>;
+    };
     url: '/v3/vaults/{id}/pending-redemptions';
 };
 
 export type GetVaultPendingRedemptionsErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -2254,16 +3094,414 @@ export type GetVaultPendingRedemptionsResponses = {
             controller: string;
             pendingShares: string;
         }>;
+        /**
+         * Individual redeem requests reconstructed (FIFO) from the consolidated pending amounts, oldest first. Only present when expand includes 'requests'.
+         */
+        pendingRequests?: Array<{
+            /**
+             * ERC-7540 controller address that initiated the redeem request.
+             */
+            controller: string;
+            /**
+             * Block timestamp of the redeem request.
+             */
+            requestedAt: string;
+            /**
+             * Original shares requested by this redeem request.
+             */
+            amountRequested: string;
+            /**
+             * Shares of this request still outstanding under FIFO fulfillment.
+             */
+            amountRemaining: string;
+            /**
+             * Transaction hash of the redeem request.
+             */
+            txHash: string;
+        }>;
         decimals: number | null;
     };
 };
 
 export type GetVaultPendingRedemptionsResponse = GetVaultPendingRedemptionsResponses[keyof GetVaultPendingRedemptionsResponses];
 
+export type GetVaultRepaymentScheduleData = {
+    body?: never;
+    path: {
+        /**
+         * Vault ID
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * Start date (YYYY-MM-DD). When in the past, realized repayments are merged in as `status: "paid"` entries.
+         */
+        from?: string;
+        /**
+         * End date (YYYY-MM-DD), inclusive, for the realized-repayment merge.
+         */
+        to?: string;
+        granularity?: 'week';
+        /**
+         * Restrict the schedule to a single facility (lineTokenId, a numeric id).
+         */
+        facilityId?: string;
+    };
+    url: '/v3/vaults/{id}/repayment-schedule';
+};
+
+export type GetVaultRepaymentScheduleErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetVaultRepaymentScheduleError = GetVaultRepaymentScheduleErrors[keyof GetVaultRepaymentScheduleErrors];
+
+export type GetVaultRepaymentScheduleResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        vaultId: string;
+        /**
+         * CAIP-2 network identifier
+         */
+        networkId: string;
+        granularity: 'week';
+        /**
+         * Calendar date (YYYY-MM-DD) the projection was computed from
+         */
+        asOf: string;
+        entries: Array<{
+            /**
+             * UTC Monday (YYYY-MM-DD) that starts the weekly bucket this instalment is due or was paid in
+             */
+            dueDate: string;
+            /**
+             * Opaque credit-line identifier (lineTokenId) — the correlation key across schedule/queue/history responses
+             */
+            facilityId: string;
+            /**
+             * Principal amount, display units (decimal string)
+             */
+            principalDue: string;
+            /**
+             * Interest amount, display units (decimal string). "0" when the facility rate is unavailable.
+             */
+            interestDue: string;
+            /**
+             * "projected" for the forward run-rate projection, "paid" for a realized repayment merged in when `from` covers historical weeks
+             */
+            status: 'projected' | 'paid';
+            /**
+             * True when this entry used the deadline-only fallback (no usable WALD) or a null facility rate
+             */
+            lowConfidence: boolean;
+        }>;
+        totals: {
+            principalDue: string;
+            interestDue: string;
+        };
+        deadlines: Array<{
+            facilityId: string;
+            /**
+             * ISO on-chain deadline; a UI marker, not a clamp on the projection
+             */
+            deadline: string | null;
+        }>;
+        /**
+         * lineTokenIds with no usable deadline or WALD, so no schedule could be built
+         */
+        facilitiesWithoutProjection: Array<string>;
+        /**
+         * Hybrid view of the in-progress calendar week: realized receipts to date plus, per facility, the projected gap-to-pace remainder `max(0, weeklyRunRate - realizedThisWeekToDate)`. A sibling of `entries`, not a marker on it — `entries` stays realized-only for this week. No new information: run-rate is already published via projected `principalDue`, and realized-to-date via `status:"paid"` entries.
+         */
+        currentWeek: {
+            /**
+             * UTC-Monday (YYYY-MM-DD) calendar date of the in-progress week — compare lexically, not as a Date instant
+             */
+            weekStart: string;
+            /**
+             * Realized principal/interest received so far this week, keyed by facilityId (lineTokenId). Key omitted for a facility with no receipts this week.
+             */
+            realizedByFacility: {
+                [key: string]: {
+                    /**
+                     * Decimal string, display units
+                     */
+                    principal: string;
+                    /**
+                     * Decimal string, display units
+                     */
+                    interest: string;
+                };
+            };
+            /**
+             * Per-facility gap-to-pace remainder, principal-only decimal string, display units. Key omitted when the facility has no run-rate, or when realized-to-date already meets or exceeds pace.
+             */
+            projectedRemainderByFacility: {
+                [key: string]: string;
+            };
+            totals: {
+                /**
+                 * Decimal string, display units
+                 */
+                realizedPrincipal: string;
+                /**
+                 * Decimal string, display units
+                 */
+                realizedInterest: string;
+                /**
+                 * Decimal string, display units
+                 */
+                projectedRemainder: string;
+                /**
+                 * realizedPrincipal + realizedInterest + projectedRemainder, computed server-side once so this and the chart column height can never disagree.
+                 */
+                onPaceFor: string;
+            };
+        };
+        meta: {
+            /**
+             * WALD in days at full source precision (2 dp), used per facilityId when computable. Borrower-level, org-wide (not vault-scoped). Key omitted when not computable.
+             */
+            waldDaysByFacility: {
+                [key: string]: number;
+            };
+            /**
+             * Trailing-30-day borrower cashflow as a multiple of credit limit, 6 dp, taken directly from the borrower analytics series. Borrower-level and org-wide. Key omitted when not computable.
+             */
+            srrByFacility: {
+                [key: string]: number;
+            };
+            /**
+             * Loan-term-windowed borrower cashflow divided by credit limit, 6 dp — i.e. the borrower's spigot/configured cashflow over one loan-term window against its credit limit. This is NOT a classic NOI-over-debt-service DSCR. Borrower-level and org-wide (spans every LOC registered to the borrower, not just this vault's facilities). Can be negative when the borrower's analytics config uses net direction. Key omitted when the borrower has no loan term or no credit limit.
+             */
+            dscrByFacility: {
+                [key: string]: number;
+            };
+            /**
+             * True when any entry in this response is lowConfidence
+             */
+            lowConfidence: boolean;
+        };
+    };
+};
+
+export type GetVaultRepaymentScheduleResponse = GetVaultRepaymentScheduleResponses[keyof GetVaultRepaymentScheduleResponses];
+
+export type GetVaultCreditHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Vault ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{id}/credit-history';
+};
+
+export type GetVaultCreditHistoryErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetVaultCreditHistoryError = GetVaultCreditHistoryErrors[keyof GetVaultCreditHistoryErrors];
+
+export type GetVaultCreditHistoryResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        vaultId: string;
+        /**
+         * Cumulative borrowed amount, decimal string
+         */
+        totalOriginated: string;
+        /**
+         * Cumulative principal repaid, decimal string
+         */
+        totalRepaidPrincipal: string;
+        /**
+         * Cumulative interest repaid, decimal string
+         */
+        totalRepaidInterest: string;
+        borrowCount: number;
+        repayCount: number;
+        firstActivityAt: string | null;
+        lastActivityAt: string | null;
+    };
+};
+
+export type GetVaultCreditHistoryResponse = GetVaultCreditHistoryResponses[keyof GetVaultCreditHistoryResponses];
+
+export type GetVaultRedemptionQueueData = {
+    body?: never;
+    path: {
+        /**
+         * Vault ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{id}/redemption-queue';
+};
+
+export type GetVaultRedemptionQueueErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetVaultRedemptionQueueError = GetVaultRedemptionQueueErrors[keyof GetVaultRedemptionQueueErrors];
+
+export type GetVaultRedemptionQueueResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        vaultId: string;
+        requestCount: number;
+        /**
+         * Sum of pending shares, display units. Null when the share-decimals read failed (see `unavailable`).
+         */
+        totalPendingShares: string | null;
+        /**
+         * Asset-equivalent of totalPendingShares. Null when the share->asset conversion failed (see `assetsUnavailable`/`unavailable`) — never 0.
+         */
+        totalPendingAssets: string | null;
+        /**
+         * True when any conversion dependency (baseUnit, sharePrice, assetDecimals, or shareDecimals) could not be read. Asset amounts are null in that case; share amounts are also null when the failed read was shareDecimals (see `unavailable` for which).
+         */
+        assetsUnavailable: boolean;
+        /**
+         * Which upstream fields failed to read (any of "baseUnit", "sharePrice", "assetDecimals", "shareDecimals"). Fields whose conversion depends on a listed read are null, never raw smallest-unit values.
+         */
+        unavailable: Array<string>;
+        /**
+         * Best case. Earliest date at which cumulative *projected* repayment inflow would cover the pending queue **if 100% of it were diverted to redemptions** — a curator decision that is not committed or guaranteed. Null if never reached within the projection horizon or if assets are unavailable.
+         */
+        earliestClearDateAllFlowDiverted: string | null;
+        /**
+         * Semantic basis for the clear date: all scheduled repayment flow diverted to the queue, a curator discretion, not a commitment.
+         */
+        clearDateBasis: 'all_repayment_flow_diverted';
+        /**
+         * Projected repayment inflow over the next 30 days divided by totalPendingAssets, decimal string. Null when totalPendingAssets is "0" or unavailable.
+         */
+        inflowCoverageRatio: string | null;
+        requests: Array<{
+            /**
+             * FIFO queue position, oldest first, 1-indexed
+             */
+            position: number;
+            requestedAt: string;
+            sharesRequested: string | null;
+            sharesRemaining: string | null;
+            assetsRemaining: string | null;
+        }>;
+    };
+};
+
+export type GetVaultRedemptionQueueResponse = GetVaultRedemptionQueueResponses[keyof GetVaultRedemptionQueueResponses];
+
+export type GetVaultCapacityData = {
+    body?: never;
+    path: {
+        /**
+         * Vault ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{id}/capacity';
+};
+
+export type GetVaultCapacityErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetVaultCapacityError = GetVaultCapacityErrors[keyof GetVaultCapacityErrors];
+
+export type GetVaultCapacityResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        vaultId: string;
+        epoch: {
+            epochNumber: number;
+            opensAt: string | null;
+            closesAt: string | null;
+            state: 'upcoming' | 'open' | 'closed';
+        } | null;
+        /**
+         * Smallest-unit integer string; null when uncapped or no epoch is configured
+         */
+        targetSize: string | null;
+        /**
+         * Live totalAssets, smallest-unit integer string; null only on a failed RPC read (see unavailable) — never 0
+         */
+        allocated: string | null;
+        /**
+         * targetSize minus allocated, floored at 0, smallest-unit integer string; null when uncapped or allocated is unavailable
+         */
+        remaining: string | null;
+        /**
+         * allocated / targetSize * 100; null when uncapped (targetSize null) or targetSize is 0
+         */
+        utilizationPct: number | null;
+        /**
+         * Distinct depositor (ERC-4626 Deposit owner) addresses, all-time; null only when the chain id could not be resolved (see unavailable) — never 0
+         */
+        depositorCount: number | null;
+        /**
+         * Asset-token decimals for targetSize/allocated/remaining
+         */
+        decimals: number | null;
+        /**
+         * Which upstream fields failed to read (e.g. ["totalAssets"])
+         */
+        unavailable: Array<string>;
+    };
+};
+
+export type GetVaultCapacityResponse = GetVaultCapacityResponses[keyof GetVaultCapacityResponses];
+
 export type GetDepositorPendingDepositsData = {
     body?: never;
     path?: never;
     query: {
+        /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
         /**
          * Depositor controller address to look up pending deposits for. The controller is the address that initiated the ERC-7540 async request (pendingDepositRequest / pendingRedeemRequest) and may differ from the eventual share owner — e.g. a smart wallet or router acting on a user's behalf. Example: 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
          */
@@ -2285,6 +3523,10 @@ export type GetDepositorPendingDepositsErrors = {
      * Default Response
      */
     400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GetDepositorPendingDepositsError = GetDepositorPendingDepositsErrors[keyof GetDepositorPendingDepositsErrors];
@@ -2334,6 +3576,10 @@ export type GetDepositorPendingRedemptionsData = {
     path?: never;
     query: {
         /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
+        /**
          * Depositor controller address to look up pending redemptions for. The controller is the address that initiated the ERC-7540 async request (pendingDepositRequest / pendingRedeemRequest) and may differ from the eventual share owner — e.g. a smart wallet or router acting on a user's behalf. Example: 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
          */
         address: string;
@@ -2354,6 +3600,10 @@ export type GetDepositorPendingRedemptionsErrors = {
      * Default Response
      */
     400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GetDepositorPendingRedemptionsError = GetDepositorPendingRedemptionsErrors[keyof GetDepositorPendingRedemptionsErrors];
@@ -2403,6 +3653,10 @@ export type GetDepositorBalancesData = {
     path?: never;
     query: {
         /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
+        /**
          * Depositor owner address — the ERC-4626 holder of vault shares (per balanceOf). Returns balances for shares currently owned by this address. Example: 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
          */
         address: string;
@@ -2423,6 +3677,10 @@ export type GetDepositorBalancesErrors = {
      * Default Response
      */
     400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GetDepositorBalancesError = GetDepositorBalancesErrors[keyof GetDepositorBalancesErrors];
@@ -2480,6 +3738,10 @@ export type GetDepositorPortfolioData = {
     path?: never;
     query: {
         /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
+        /**
          * Depositor owner address — the ERC-4626 holder of vault shares (per balanceOf). Returns portfolio performance for shares currently owned by this address. Example: 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
          */
         address: string;
@@ -2508,6 +3770,10 @@ export type GetDepositorPortfolioErrors = {
      * Default Response
      */
     400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GetDepositorPortfolioError = GetDepositorPortfolioErrors[keyof GetDepositorPortfolioErrors];
@@ -2795,11 +4061,11 @@ export type GetBenchmarkVaultApyData = {
          */
         networkId: string;
         /**
-         * Start date (YYYY-MM-DD). Defaults to earliest available data.
+         * Start date (YYYY-MM-DD). Defaults to earliest available data. A start before 2023-05-15 begins the series at 2023-05-15.
          */
         from?: string;
         /**
-         * End date (YYYY-MM-DD). Defaults to latest available data.
+         * End date (YYYY-MM-DD). Defaults to latest available data. An end after today stops the series at today.
          */
         to?: string;
     };
@@ -2844,7 +4110,7 @@ export type GetBenchmarkRateData = {
     path?: never;
     query?: {
         /**
-         * Rate symbol (e.g., FED_FUNDS_RATE). Defaults to FED_FUNDS_RATE.
+         * Rate symbol: FED_FUNDS_RATE or SOFR_30D_AVG. Defaults to FED_FUNDS_RATE.
          */
         symbol?: string;
         /**
@@ -2902,10 +4168,14 @@ export type ListCreditFacilitiesData = {
          * Filter by network ID (CAIP-2 blockchain ID), e.g., `eip155:1` (Ethereum), `eip155:137` (Polygon), `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` (Solana)
          */
         networkId?: string;
+        /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
         limit?: number;
         offset?: number;
         /**
-         * Comma-separated list of fields to expand. Valid values: "related-addresses" (fetches on-chain addresses: spigot, borrower, admin, spigotOperator, escrow), "fees" (fetches fee configuration: originationFee, swapFee, servicingFee), "organization" (includes full organization object with links), "counts" (fetches activeCreditLines and openProposals), "status" (fetches on-chain contract status), "collateral" (fetches on-chain collateral state: maxLtvBps, collateralValue, totalOutstandingDebt, ltvBps, collateralTokens[]).
+         * Comma-separated list of fields to expand. Valid values: "related-addresses" (fetches on-chain addresses: spigot, borrower, admin, spigotOperator, escrow, servicing (v3 only)), "fees" (fetches fee configuration: originationFee, swapFee + servicingFee (v2 only), drawFee + repayFee (v3 only)), "organization" (includes full organization object with links), "counts" (fetches activeCreditLines and openProposals), "status" (fetches on-chain contract status), "collateral" (fetches on-chain collateral state: maxLtvBps, collateralValue, totalOutstandingDebt, ltvBps, collateralTokens[]).
          */
         expand?: Array<'related-addresses' | 'fees' | 'organization' | 'counts' | 'status' | 'collateral'>;
     };
@@ -2951,9 +4221,9 @@ export type GetCreditFacilityData = {
     };
     query?: {
         /**
-         * Comma-separated list of fields to expand. Valid values: "related-addresses" (fetches on-chain addresses: spigot, borrower, admin, spigotOperator, escrow), "fees" (fetches fee configuration: originationFee, swapFee, servicingFee), "organization" (includes full organization object with links), "counts" (fetches activeCreditLines and openProposals), "status" (fetches on-chain contract status), "collateral" (fetches on-chain collateral state: maxLtvBps, collateralValue, totalOutstandingDebt, ltvBps, collateralTokens[]).
+         * Comma-separated list of fields to expand. Valid values: "related-addresses" (fetches on-chain addresses: spigot, borrower, admin, spigotOperator, escrow, servicing + commitmentToken (v3 only)), "fees" (fetches fee configuration: originationFee, swapFee + servicingFee (v2 only), drawFee + repayFee (v3 only)), "organization" (includes full organization object with links), "counts" (fetches activeCreditLines and openProposals), "status" (fetches on-chain contract status), "collateral" (fetches on-chain collateral state: maxLtvBps, collateralValue, totalOutstandingDebt, ltvBps, collateralTokens[]), "totals" (v3 only. fetches facility-level native-unit aggregates: totalCommitment, totalDrawn, drawnRate, undrawnRate, token, decimals. Null for v1/v2 facilities.).
          */
-        expand?: Array<'related-addresses' | 'fees' | 'organization' | 'counts' | 'status' | 'collateral'>;
+        expand?: Array<'related-addresses' | 'fees' | 'organization' | 'counts' | 'status' | 'collateral' | 'totals'>;
     };
     url: '/v3/credit-facilities/{id}';
 };
@@ -3044,30 +4314,60 @@ export type GetCreditFacilityCreditLinesResponses = {
          */
         totalCount: number;
         /**
+         * Facility-level on-chain addresses (distinct from each credit line's own relatedAddresses). Only included when expand includes "related-addresses".
+         */
+        relatedAddresses?: {
+            /**
+             * v3 only. The ERC-721 CommitmentToken singleton — the NFT contract representing every commitment/credit line in the facility (ownerOf(lineTokenId) is the lender). Facility-wide: the same contract for every line. Null for v1/v2 facilities.
+             */
+            commitmentToken: string | null;
+        } | null;
+        /**
          * Fee configuration for the credit facility. Null if fees could not be fetched.
          */
         fees?: {
             /**
-             * Origination fee (basis points)
+             * Origination fee (basis points). Present on v2 and v3.
              */
-            originationFee: string;
+            originationFee: string | null;
             /**
-             * Swap fee (basis points)
+             * v2 only. Swap fee (basis points). Null for v3.
              */
-            swapFee: string;
+            swapFee: string | null;
             /**
-             * Servicing fee (basis points)
+             * v2 only. Servicing fee (basis points). Null for v3.
              */
-            servicingFee: string;
+            servicingFee: string | null;
+            /**
+             * v3 only. Per-draw fee (basis points, FEE_DRAW). Null for v1/v2.
+             */
+            drawFee: string | null;
+            /**
+             * v3 only. Per-repay fee (basis points, FEE_REPAY). Null for v1/v2.
+             */
+            repayFee: string | null;
         } | null;
         /**
          * Credit lines ordered by repayment queue position (first item is repaid first)
          */
         creditLines: Array<CreditLine & {
             /**
-             * Only included when expand=related-addresses is specified. Contains lender, vault, and vaultCurator addresses. Null if fetching failed.
+             * Related addresses for this credit line. Only included when expand=related-addresses is specified. Contains lender, vault, and vaultCurator addresses. Null if fetching failed.
              */
-            relatedAddresses?: FacilityCreditLineRelatedAddresses | null;
+            relatedAddresses?: {
+                /**
+                 * Lender address (owner of the credit line NFT)
+                 */
+                lender: string;
+                /**
+                 * Lending vault address associated with the lender
+                 */
+                vault?: string | null;
+                /**
+                 * Vault curator address for the lender
+                 */
+                vaultCurator?: string | null;
+            } | null;
         }>;
         /**
          * Aggregated totals in USD. depositUsd/principalUsd/interestAccruedUsd/interestRepaidUsd/interestBalanceUsd cover all non-errored credit lines (open + closed) — closed lines can still hold non-zero balances on-chain. creditLimitUsd covers OPEN lines only because closed-line creditLimit is the historical authorised credit at close, not an active obligation. apyPct is the USD-deposit-weighted average across open lines. Any USD field is null if a contributing line lacks a USD price.
@@ -3369,6 +4669,100 @@ export type GetCreditFacilityProposalsResponses = {
 
 export type GetCreditFacilityProposalsResponse = GetCreditFacilityProposalsResponses[keyof GetCreditFacilityProposalsResponses];
 
+export type ListServicingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Filter by borrower organization ID. Example: 550e8400-e29b-41d4-a716-446655440000
+         */
+        organizationId?: string;
+        /**
+         * Filter by network ID (CAIP-2 blockchain ID), e.g., `eip155:1` (Ethereum), `eip155:8453` (Base)
+         */
+        networkId?: string;
+        limit?: number;
+        offset?: number;
+        /**
+         * Comma-separated list of fields to expand. Valid values: "status" (includes the cross-default status (closed, isDefaulted, worst breach level)), "asset" (includes the accounting unit (asset token + decimals) every raw amount is denominated in), "organization" (includes full organization object with links), "related-addresses" (includes the borrower and trustee addresses), "collateral" (includes the collateral pool with advance rates, raw value and USD value), "facilities" (includes the facilities bound to this servicing), "capacity" (includes the shared borrowing-base aggregates (advanced value, drawn, committed, remaining)), "covenants" (includes the per-covenant breach levels behind the cross-default status).
+         */
+        expand?: Array<'status' | 'asset' | 'organization' | 'related-addresses' | 'collateral' | 'facilities' | 'capacity' | 'covenants'>;
+    };
+    url: '/v3/servicings';
+};
+
+export type ListServicingsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type ListServicingsError = ListServicingsErrors[keyof ListServicingsErrors];
+
+export type ListServicingsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        servicings: Array<Servicing>;
+        pagination: Pagination;
+    };
+};
+
+export type ListServicingsResponse = ListServicingsResponses[keyof ListServicingsResponses];
+
+export type GetServicingData = {
+    body?: never;
+    path: {
+        /**
+         * Servicing ID. Example: 550e8400-e29b-41d4-a716-446655440000
+         */
+        id: string;
+    };
+    query?: {
+        /**
+         * Comma-separated list of fields to expand. Valid values: "status" (includes the cross-default status (closed, isDefaulted, worst breach level)), "asset" (includes the accounting unit (asset token + decimals) every raw amount is denominated in), "organization" (includes full organization object with links), "related-addresses" (includes the borrower and trustee addresses), "collateral" (includes the collateral pool with advance rates, raw value and USD value), "facilities" (includes the facilities bound to this servicing), "capacity" (includes the shared borrowing-base aggregates (advanced value, drawn, committed, remaining)), "covenants" (includes the per-covenant breach levels behind the cross-default status).
+         */
+        expand?: Array<'status' | 'asset' | 'organization' | 'related-addresses' | 'collateral' | 'facilities' | 'capacity' | 'covenants'>;
+    };
+    url: '/v3/servicings/{id}';
+};
+
+export type GetServicingErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetServicingError = GetServicingErrors[keyof GetServicingErrors];
+
+export type GetServicingResponses = {
+    /**
+     * Default Response
+     */
+    200: Servicing;
+};
+
+export type GetServicingResponse = GetServicingResponses[keyof GetServicingResponses];
+
 export type ListBorrowersData = {
     body?: never;
     path?: never;
@@ -3376,12 +4770,25 @@ export type ListBorrowersData = {
         limit?: number;
         offset?: number;
         /**
-         * Comma-separated list of fields to expand. Valid values: "organization" (includes full organization object with links), "stats" (includes borrower statistics), "apy" (includes weighted APY and facilities count).
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
          */
-        expand?: Array<'organization' | 'stats' | 'apy'>;
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
+        /**
+         * Comma-separated list of fields to expand. Valid values: "organization" (includes full organization object with links), "stats" (includes borrower statistics), "apy" (includes weighted APY and facilities count), "status" (includes on-chain cross-default status, one entry per Servicing contract).
+         */
+        expand?: Array<'organization' | 'stats' | 'apy' | 'status'>;
     };
     url: '/v3/borrowers';
 };
+
+export type ListBorrowersErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type ListBorrowersError = ListBorrowersErrors[keyof ListBorrowersErrors];
 
 export type ListBorrowersResponses = {
     /**
@@ -3425,6 +4832,10 @@ export type ListBorrowersResponses = {
                  * Cumulative amount borrowed in USD (regardless of repayments)
                  */
                 totalBorrowedUsd: string;
+                /**
+                 * True when one or more of this borrower's outstanding balances could not be valued in USD and were counted as zero, so `activeLoansUsd` is off by an unknown amount in an unknown direction — a balance is a net, so an omitted one may have been negative. Read it as a partial valuation, not as a bound. Only `activeLoansUsd` is affected; the historical totals are unaffected.
+                 */
+                valuationIncomplete: boolean;
             } | null;
             /**
              * APY and facilities data. Only included when expand includes "apy".
@@ -3443,6 +4854,43 @@ export type ListBorrowersResponses = {
                  */
                 activeCreditLinesCount: number;
             } | null;
+            /**
+             * On-chain cross-default status. Only included when expand includes "status". Returns one entry per Servicing contract — each is an independent cross-default group, so they are not merged into a single status.
+             */
+            status?: {
+                servicings: Array<{
+                    /**
+                     * Servicing contract address
+                     */
+                    address: string;
+                    /**
+                     * CAIP-2 network identifier (e.g. eip155:8453)
+                     */
+                    networkId: string | null;
+                    /**
+                     * Whether the relationship has been wound down or liquidated. Null when unavailable.
+                     */
+                    closed: boolean | null;
+                    /**
+                     * Whether the borrower is in cross-default (applies to every facility under this Servicing). Null when unavailable.
+                     */
+                    isDefaulted: boolean | null;
+                    /**
+                     * Worst covenant breach level. CURING is a curable breach within its cure window. Null when it cannot be determined.
+                     */
+                    breachLevel: 'NONE' | 'CURING' | 'DEFAULTED';
+                    covenants: Array<{
+                        /**
+                         * Covenant contract address
+                         */
+                        address: string;
+                        /**
+                         * Breach level for this covenant. Null when its read failed.
+                         */
+                        level: 'NONE' | 'CURING' | 'DEFAULTED';
+                    }>;
+                }>;
+            } | null;
         }>;
         pagination: Pagination;
     };
@@ -3460,9 +4908,9 @@ export type GetBorrowerData = {
     };
     query?: {
         /**
-         * Comma-separated list of fields to expand. Valid values: "organization" (includes full organization object with links), "stats" (includes borrower statistics), "apy" (includes weighted APY and facilities count).
+         * Comma-separated list of fields to expand. Valid values: "organization" (includes full organization object with links), "stats" (includes borrower statistics), "apy" (includes weighted APY and facilities count), "status" (includes on-chain cross-default status, one entry per Servicing contract).
          */
-        expand?: Array<'organization' | 'stats' | 'apy'>;
+        expand?: Array<'organization' | 'stats' | 'apy' | 'status'>;
     };
     url: '/v3/borrowers/{id}';
 };
@@ -3472,6 +4920,10 @@ export type GetBorrowerErrors = {
      * Default Response
      */
     400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -3521,6 +4973,10 @@ export type GetBorrowerResponses = {
              * Cumulative amount borrowed in USD (regardless of repayments)
              */
             totalBorrowedUsd: string;
+            /**
+             * True when one or more of this borrower's outstanding balances could not be valued in USD and were counted as zero, so `activeLoansUsd` is off by an unknown amount in an unknown direction — a balance is a net, so an omitted one may have been negative. Read it as a partial valuation, not as a bound. Only `activeLoansUsd` is affected; the historical totals are unaffected.
+             */
+            valuationIncomplete: boolean;
         } | null;
         /**
          * APY and facilities data. Only included when expand includes "apy".
@@ -3539,6 +4995,43 @@ export type GetBorrowerResponses = {
              */
             activeCreditLinesCount: number;
         } | null;
+        /**
+         * On-chain cross-default status. Only included when expand includes "status". Returns one entry per Servicing contract — each is an independent cross-default group, so they are not merged into a single status.
+         */
+        status?: {
+            servicings: Array<{
+                /**
+                 * Servicing contract address
+                 */
+                address: string;
+                /**
+                 * CAIP-2 network identifier (e.g. eip155:8453)
+                 */
+                networkId: string | null;
+                /**
+                 * Whether the relationship has been wound down or liquidated. Null when unavailable.
+                 */
+                closed: boolean | null;
+                /**
+                 * Whether the borrower is in cross-default (applies to every facility under this Servicing). Null when unavailable.
+                 */
+                isDefaulted: boolean | null;
+                /**
+                 * Worst covenant breach level. CURING is a curable breach within its cure window. Null when it cannot be determined.
+                 */
+                breachLevel: 'NONE' | 'CURING' | 'DEFAULTED';
+                covenants: Array<{
+                    /**
+                     * Covenant contract address
+                     */
+                    address: string;
+                    /**
+                     * Breach level for this covenant. Null when its read failed.
+                     */
+                    level: 'NONE' | 'CURING' | 'DEFAULTED';
+                }>;
+            }>;
+        } | null;
     };
 };
 
@@ -3554,13 +5047,17 @@ export type GetBorrowerLogsData = {
     };
     query?: {
         /**
-         * Response format. "json" returns paginated JSON (default 20, max 1000). "csv" returns a streamed CSV file download. "event-stream" returns Server-Sent Events with each log as a named "log" event and a final "done" event. Event types: AddCredit, RepayPrincipal, RepayInterest, IncreaseCredit, ReservesChanged, Borrow, WithdrawDeposit, WithdrawProfit, PayServicingFee, TransferOriginationFee.
+         * Response format. "json" returns paginated JSON (default 20, max 1000). "csv" returns a streamed CSV file download. "event-stream" returns Server-Sent Events with each log as a named "log" event and a final "done" event.
          */
         format?: 'json' | 'csv' | 'event-stream';
         /**
          * Filter logs by CAIP-2 network identifier. Example: eip155:8453
          */
         networkId?: string;
+        /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
         /**
          * Start date (YYYY-MM-DD). Example: 2025-01-15
          */
@@ -3601,7 +5098,7 @@ export type GetBorrowerLogsError = GetBorrowerLogsErrors[keyof GetBorrowerLogsEr
 
 export type GetBorrowerLogsResponses = {
     /**
-     * Borrower credit line logs. Response format depends on the `format` query parameter.
+     * Borrower activity logs — financing events from the borrower's credit facilities (v2 and v3), plus v3 covenant/collateral/servicing status events. Response format depends on the `format` query parameter.
      */
     200: {
         /**
@@ -3611,17 +5108,29 @@ export type GetBorrowerLogsResponses = {
         logs: Array<{
             timestamp: string;
             /**
-             * Event type. One of: AddCredit, RepayPrincipal, RepayInterest, IncreaseCredit, ReservesChanged, Borrow, WithdrawDeposit, WithdrawProfit, PayServicingFee, TransferOriginationFee
+             * Event type. v1/v2: AddCredit, Borrow, IncreaseCredit, PayServicingFee, RepayInterest, RepayPrincipal, ReservesChanged, TransferOriginationFee, WithdrawDeposit, WithdrawProfit. v3: AdvanceRateUpdated, Attested, BreachCured, BreachDeclared, Checkpointed, Claimed, CloseSurplusRecorded, Closed, CollateralAdded, CollateralReleaseFailed, CollateralReleased, CollateralRemoved, CommitmentAccrued, CommitmentClaimed, CommitmentClosed, CommitmentDrawn, CommitmentRepaid, CovenantAdded, CovenantEvalFailed, CovenantRemoved, FacilityAdded, FacilityCloseFailed, FacilityClosed, FacilityRemoved, Liquidated, Operated, OperatorUpdated, Originated, OwnerWithdrawn, Refinanced, ReleaseFailed, Released, ServicingClosed, SurplusClaimed, TargetAdded, TargetReleaseFailed, TargetReleased, TargetRemoved, TrusteeSet.
              */
             eventType: string;
             /**
-             * Cash flow direction: in (deposits/repayments), out (borrows/withdrawals/fees), none (admin events)
+             * Cash flow direction: in (deposits/repayments), out (borrows/withdrawals/fees), none (not a facility cash flow — e.g. status/lifecycle events, interest accruals, or collateral adapter sweeps/withdrawals; these may still carry a meaningful amount)
              */
             direction: 'in' | 'out' | 'none';
             /**
-             * Raw on-chain amount (smallest unit integer string)
+             * Raw on-chain amount (smallest unit integer string). For a v3 CommitmentRepaid this is the gross total repaid (principal + interest).
              */
             amount: string;
+            /**
+             * Principal portion of a v3 CommitmentRepaid (raw smallest units, gross). Null for all other events.
+             */
+            principal?: string | null;
+            /**
+             * Interest portion of a v3 CommitmentRepaid (raw smallest units, GROSS — what the borrower paid). Null for all other events.
+             */
+            interest?: string | null;
+            /**
+             * Protocol performance fee on a v3 CommitmentRepaid (raw smallest units), skimmed out of the interest (fee ⊆ interest, informational). Null for all other events.
+             */
+            fee?: string | null;
             /**
              * Token decimals for converting amount to human-readable form
              */
@@ -3631,9 +5140,21 @@ export type GetBorrowerLogsResponses = {
              */
             token: string | null;
             /**
-             * Credit line token ID (from decodedParams)
+             * Credit line / commitment token ID
              */
             lineTokenId: string | null;
+            /**
+             * The address a status event concerns (e.g. the covenant, collateral, trustee, or counterparty); null when not applicable.
+             */
+            address: string | null;
+            /**
+             * The kind of contract that emitted the event. `facility` is the lending contract (financing events, for both v2 and v3); `servicing`, `covenant`, and `collateral` are v3 status events. The individual credit line (position) is given by `lineTokenId`.
+             */
+            source: 'facility' | 'servicing' | 'covenant' | 'collateral';
+            /**
+             * Protocol generation of the contract that emitted the event.
+             */
+            protocolVersion: 'v1' | 'v2' | 'v3';
             contractAddress: string;
             /**
              * CAIP-2 network identifier (e.g. eip155:8453)
@@ -3669,13 +5190,21 @@ export type GetBorrowerAnalyticsData = {
          */
         trailingDays?: string;
         /**
-         * Comma-separated stage filter for cashflow (e.g. "secured,settled"). Valid values: external, in_transit, secured, settled. Normally you do not need to specify this parameter. Defaults to org config or "secured".
+         * Comma-separated INTERNAL (on-chain) stage filter for cashflow (e.g. "secured,settled"). Valid values: in_transit, secured, settled. "external" is also accepted for backward compatibility but is ignored here — it does not error and does not affect the internal series; external-business cashflow is a separate series (see externalEntryType / cashFlowDailyExternal). Normally you do not need to specify this parameter. Defaults to org config or "secured".
          */
         stages?: string;
         /**
-         * Cash flow direction. "inflow" counts only inflows. "net" computes net flow (inflows - outflows). Defaults to org config or "inflow".
+         * Internal (on-chain) cash flow direction. "inflow" counts only inflows. "net" computes net flow (inflows - outflows). Defaults to org config or "inflow".
          */
         direction?: 'inflow' | 'net';
+        /**
+         * Which external-business source to display: "transfer" (individual transactions) or "daily_cashflow" (daily aggregates). Defaults to whichever source has data.
+         */
+        externalEntryType?: 'transfer' | 'daily_cashflow';
+        /**
+         * External-business cash flow direction, independent of the internal direction. Defaults to org config or "inflow".
+         */
+        externalDirection?: 'inflow' | 'net';
         /**
          * Comma-separated list of fields to expand. Valid values: "debt" (adds live on-chain debt state).
          */
@@ -3718,8 +5247,22 @@ export type GetBorrowerAnalyticsResponses = {
         organizationName: string;
         config: {
             trailingPeriods?: Array<number>;
+            /**
+             * Internal (on-chain) stages included
+             */
             stages?: Array<string>;
+            /**
+             * Internal direction
+             */
             direction?: 'inflow' | 'net';
+            /**
+             * External source displayed (resolved — may have been auto-picked)
+             */
+            externalEntryType?: 'transfer' | 'daily_cashflow';
+            /**
+             * External direction
+             */
+            externalDirection?: 'inflow' | 'net';
             loanStartDate?: string | null;
             loanEndDate?: string | null;
             /**
@@ -3729,22 +5272,107 @@ export type GetBorrowerAnalyticsResponses = {
         };
         timeSeries: Array<{
             date?: string;
+            /**
+             * Internal (on-chain) daily cashflow for the selected pipeline stages
+             */
             cashFlowDaily?: string;
             /**
-             * Trailing cashflow sums keyed by period (e.g. { "14": "423000.00", "30": "1523450.00" })
+             * Internal trailing cashflow sums keyed by period (e.g. { "14": "423000.00", "30": "1523450.00" })
              */
             trailingCashFlows?: {
                 [key: string]: string;
             };
-            principal?: string;
-            interestPaid?: string;
-            debt?: string;
             /**
-             * Reconstructed credit limit (sum of AddCredit deposits) as of this date
+             * External-business daily cashflow (money moving outside the on-chain pipeline). Null when the org has no external-business cashflow in range (see meta.hasExternalCashflow).
+             */
+            cashFlowDailyExternal?: string | null;
+            /**
+             * External-business trailing cashflow sums keyed by period (e.g. { "14": "423000.00", "30": "1523450.00" }). Null when the org has no external-business cashflow in range (see meta.hasExternalCashflow).
+             */
+            trailingCashFlowsExternal?: {
+                [key: string]: string;
+            } | null;
+            /**
+             * Outstanding principal in USD as of this date, valued at this date's asset prices. Null when an open position is in an asset with no USD price for this date; principalUnpricedCurrencies lists those assets.
+             */
+            principal?: string | null;
+            /**
+             * Cumulative interest actually paid, in USD as of each payment date
+             */
+            interestPaid?: string;
+            /**
+             * Interest accrued and still owed as of this date, in USD, valued at this date's asset prices. Excludes interest already paid (see interestPaid). As of the most recent interest charge — interest continues to accrue between charges and that portion is not included. Null when interest is owed in an asset with no USD price for this date; accruedInterestUnpricedCurrencies lists those assets. A lower bound rather than a total whenever accruedInterestCoverageIncomplete is true; that flag being false is not the converse guarantee, see its own description.
+             */
+            accruedInterest?: string | null;
+            /**
+             * Interest still owed per asset on this date, with its USD value. Assets with no USD price carry amountUsd null and a populated amount. Null on dates with nothing owed.
+             */
+            accruedInterestByCurrency?: Array<{
+                /**
+                 * Asset symbol. Null when the asset has no configured denomination: amount is still exact — it was scaled by the asset's own decimals — but the asset can be neither named nor priced, so amountUsd is null too.
+                 */
+                currency?: string | null;
+                /**
+                 * Amount in asset units
+                 */
+                amount?: string;
+                amountUsd?: string | null;
+            }> | null;
+            /**
+             * Assets in accruedInterestByCurrency with no USD price for this date. accruedInterest and debt are null whenever this is present. Null when every asset owed has a price. A null element is an asset with no configured denomination — unnameable as well as unpriceable, and the same entry that carries currency null in accruedInterestByCurrency.
+             */
+            accruedInterestUnpricedCurrencies?: Array<string | null> | null;
+            /**
+             * True when a shortfall was detected in this borrower's interest ledger — interest repaid that the charges on record do not account for, or a charge whose amount could not be read — so accruedInterest is understated and should be read as a lower bound rather than a total. Once true it stays true for the rest of the series. False means no such shortfall was detected; it is not an independent confirmation that every charge has been accounted for. debt remains populated: the interest that could be accounted for is still included.
+             */
+            accruedInterestCoverageIncomplete?: boolean;
+            /**
+             * Total debt in USD as of this date: principal plus interest accrued and still owed. Null when either component is null — see principalUnpricedCurrencies and accruedInterestUnpricedCurrencies for which assets are responsible.
+             */
+            debt?: string | null;
+            /**
+             * Outstanding amount per asset on this date, with its USD value. Lists every open position, including assets with no USD price — those carry amountUsd null and a populated amount. Null on dates with no outstanding position.
+             */
+            principalByCurrency?: Array<{
+                /**
+                 * Asset symbol. Null when the asset has no configured denomination: amount is still exact — it was scaled by the asset's own decimals — but the asset can be neither named nor priced, so amountUsd is null too.
+                 */
+                currency?: string | null;
+                /**
+                 * Amount in asset units
+                 */
+                amount?: string;
+                amountUsd?: string | null;
+            }> | null;
+            /**
+             * Assets in principalByCurrency with no USD price for this date. principal and debt are null whenever this is present. Null when every open position has a price. A null element is an asset with no configured denomination — unnameable as well as unpriceable, and the same entry that carries currency null in principalByCurrency.
+             */
+            principalUnpricedCurrencies?: Array<string | null> | null;
+            /**
+             * Total credit made available as of this date, in USD. Null when any credit line could not be valued in USD, for either of the reasons given by creditLimitUnpricedCurrencies and creditLimitHasUnidentifiedAsset.
              */
             creditLimit?: string | null;
             /**
-             * Deposit-weighted average loan term (days) of credit lines open on this date
+             * Credit made available per asset on this date, with its USD value. Assets with no USD price carry amountUsd null and a populated amount. Credit that could not be quantified is NOT listed: when creditLimitHasUnidentifiedAsset is true these entries do not cover all credit and do not sum to creditLimit. Null on dates before any credit line existed.
+             */
+            creditLimitByCurrency?: Array<{
+                currency?: string | null;
+                /**
+                 * Amount in asset units
+                 */
+                amount?: string;
+                amountUsd?: string | null;
+            }> | null;
+            /**
+             * Assets in creditLimitByCurrency with no USD price for this date. Null when every listed asset has a price; creditLimit may still be null in that case, if creditLimitHasUnidentifiedAsset is true.
+             */
+            creditLimitUnpricedCurrencies?: Array<string> | null;
+            /**
+             * True when credit on this date could not be quantified: either its asset could not be identified, or the amount recorded for it could not be read. Such credit is excluded from creditLimit and from creditLimitByCurrency, and no amount is reported for it anywhere in the response — this flag is the only indication that it exists. Both causes carry the same consequence for a consumer, which is why they share one flag; the field name predates the second.
+             */
+            creditLimitHasUnidentifiedAsset?: boolean;
+            /**
+             * Deposit-weighted average loan term (days) of credit lines open on this date. Lines in different assets are weighted by USD value; a date with a single asset needs no price. Null when any open line cannot be weighted — its asset was not identified, its amount could not be read, or the date spans several assets and one of them has no USD price.
              */
             loanTerm?: string | null;
             /**
@@ -3752,7 +5380,7 @@ export type GetBorrowerAnalyticsResponses = {
              */
             dscr?: string | null;
             /**
-             * SRR (Spigot Repayment Rate): 30d trailing cashflow / credit limit
+             * SRR (Spigot Repayment Ratio): 30d trailing cashflow / credit limit
              */
             srr?: string | null;
             /**
@@ -3760,24 +5388,85 @@ export type GetBorrowerAnalyticsResponses = {
              */
             wald?: string | null;
             /**
-             * Cumulative collateral snapshot (USD) as of this date
+             * Collateral in USD as of this date: the most recent collateral snapshot at or before this date, its reported amount valued at this date's prices — the same prices principal is valued at. A snapshot recorded without a reported amount carries the USD value stored with it. Null before the first snapshot, and when the snapshot's currency has no USD price for this date; collateralUnpricedCurrencies names that currency.
              */
             collateral?: string | null;
+            /**
+             * The currency of the collateral snapshot behind this date, when it has no USD price for this date. collateral is null whenever this is present. Null when collateral has a price, or there is no snapshot yet.
+             */
+            collateralUnpricedCurrencies?: Array<string> | null;
         }>;
         /**
-         * Live on-chain debt state. Only present when expand=debt.
+         * Live on-chain debt state, in USD. Only present when expand=debt. Amounts are null where they could not be valued, and the scope differs by cause: a missing price nulls only the amounts it actually affects, so an amount whose contributions are all zero still reads "0.00", while a credit line that could not be read at all — or a facility whose on-chain read failed — nulls every amount for that facility and the organization totals with it. Expect mixed null and non-null amounts in one response.
          */
         currentDebt?: {
-            principal?: string;
-            accruedInterest?: string;
-            deposit?: string;
-            totalDebt?: string;
+            /**
+             * Outstanding principal across all facilities. Null when a NON-ZERO principal could not be priced. A zero needs no price, so this reads "0.00" — not null — when every facility is fully repaid, even in an asset with no price available.
+             */
+            principalUsd?: string | null;
+            /**
+             * Interest accrued but not yet repaid, across all facilities. Null when a NON-ZERO accrued interest could not be priced; reads "0.00" when nothing is accrued, regardless of price availability.
+             */
+            accruedInterestUsd?: string | null;
+            /**
+             * Total deposited across all facilities. Null when a NON-ZERO deposit could not be priced. Nullability is independent of the other amounts: a facility with an unpriced deposit and no outstanding principal returns depositUsd null alongside principalUsd "0.00".
+             */
+            depositUsd?: string | null;
+            /**
+             * principalUsd + accruedInterestUsd. Null if either of those is null.
+             */
+            totalDebtUsd?: string | null;
+            /**
+             * DEPRECATED — use principalUsd, which holds the same value. Scheduled for removal. Note this field is now nullable and its value is USD, not token units.
+             *
+             * @deprecated
+             */
+            principal?: string | null;
+            /**
+             * DEPRECATED — use accruedInterestUsd, which holds the same value. Scheduled for removal.
+             *
+             * @deprecated
+             */
+            accruedInterest?: string | null;
+            /**
+             * DEPRECATED — use depositUsd, which holds the same value. Scheduled for removal.
+             *
+             * @deprecated
+             */
+            deposit?: string | null;
+            /**
+             * DEPRECATED — use totalDebtUsd, which holds the same value. Scheduled for removal.
+             *
+             * @deprecated
+             */
+            totalDebt?: string | null;
+            /**
+             * Per-facility breakdown. Each amount is null or populated on its own terms, exactly as at the organization level: a missing price nulls only the amounts it affects, while a failed read nulls every amount for that facility. Expect mixed null and non-null amounts within a single facility.
+             */
             facilities?: Array<{
                 address?: string;
                 networkId?: string;
-                principal?: string;
-                deposit?: string;
-                interestAccrued?: string;
+                principalUsd?: string | null;
+                depositUsd?: string | null;
+                interestAccruedUsd?: string | null;
+                /**
+                 * DEPRECATED — use principalUsd, which holds the same value. Scheduled for removal.
+                 *
+                 * @deprecated
+                 */
+                principal?: string | null;
+                /**
+                 * DEPRECATED — use depositUsd, which holds the same value. Scheduled for removal.
+                 *
+                 * @deprecated
+                 */
+                deposit?: string | null;
+                /**
+                 * DEPRECATED — use interestAccruedUsd, which holds the same value. Scheduled for removal.
+                 *
+                 * @deprecated
+                 */
+                interestAccrued?: string | null;
             }>;
         } | null;
         meta: {
@@ -3787,6 +5476,18 @@ export type GetBorrowerAnalyticsResponses = {
             };
             entriesCount?: number;
             loanStartDetected?: boolean;
+            /**
+             * Whether the org has any external-business cashflow in range, in either source (drives whether external figures are shown)
+             */
+            hasExternalCashflow?: boolean;
+            /**
+             * Which external sources hold data in range — the meaningful options for the external source selector
+             */
+            externalSourcesAvailable?: Array<'transfer' | 'daily_cashflow'>;
+            /**
+             * Optional display label for the external cashflow series (e.g. 'Borrower Reported'). Null when no label has been set.
+             */
+            externalCashflowLabel?: string | null;
         };
     };
 };
@@ -3800,12 +5501,25 @@ export type ListVaultCuratorsData = {
         limit?: number;
         offset?: number;
         /**
+         * Filter by protocol version(s). Comma-separated or repeated (e.g. `?protocolVersion=v1,v2` or `?protocolVersion=v1&protocolVersion=v2`). Omit to return all versions.
+         */
+        protocolVersion?: Array<'v1' | 'v2' | 'v3'>;
+        /**
          * Comma-separated list of fields to expand. Valid values: "organization" (includes full organization object with links).
          */
         expand?: Array<'organization'>;
     };
     url: '/v3/vault-curators';
 };
+
+export type ListVaultCuratorsErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type ListVaultCuratorsError = ListVaultCuratorsErrors[keyof ListVaultCuratorsErrors];
 
 export type ListVaultCuratorsResponses = {
     /**
@@ -3861,6 +5575,10 @@ export type GetVaultCuratorErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -3907,6 +5625,10 @@ export type CheckUserVerificationErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -3918,7 +5640,7 @@ export type CheckUserVerificationResponses = {
      */
     200: {
         /**
-         * Whether the user is verified through KYC, legacy onboarding, or membership in a KYB-verified or legacy KYB organization
+         * Whether the user is verified through KYC, legacy onboarding, or membership in a KYB-verified or legacy KYB organization. Always false while the account's email address is unverified.
          */
         verified: boolean;
     };
@@ -3947,6 +5669,10 @@ export type RecordBiometricConsentErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -3990,6 +5716,10 @@ export type ListMyOrganizationsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type ListMyOrganizationsError = ListMyOrganizationsErrors[keyof ListMyOrganizationsErrors];
@@ -4032,6 +5762,10 @@ export type ListKybEligibleOrganizationsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type ListKybEligibleOrganizationsError = ListKybEligibleOrganizationsErrors[keyof ListKybEligibleOrganizationsErrors];
@@ -4157,6 +5891,10 @@ export type ListMyWhitelistRequestsErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -4207,6 +5945,10 @@ export type GetWhitelistRequestErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -4356,6 +6098,822 @@ export type RejectWhitelistRequestResponses = {
 
 export type RejectWhitelistRequestResponse = RejectWhitelistRequestResponses[keyof RejectWhitelistRequestResponses];
 
+export type ListVaultEpochsData = {
+    body?: never;
+    path: {
+        vaultId: string;
+    };
+    query?: {
+        state?: 'upcoming' | 'open' | 'closed';
+        limit?: number;
+        offset?: number;
+    };
+    url: '/v3/vaults/{vaultId}/epochs';
+};
+
+export type ListVaultEpochsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type ListVaultEpochsError = ListVaultEpochsErrors[keyof ListVaultEpochsErrors];
+
+export type CreateVaultEpochData = {
+    body: {
+        epochNumber: number;
+        /**
+         * Smallest-unit non-negative integer string (max 78 digits — numeric(78,0)); omit for uncapped
+         */
+        targetSize?: string;
+        state?: 'upcoming' | 'open' | 'closed';
+    };
+    path: {
+        vaultId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/epochs';
+};
+
+export type CreateVaultEpochErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type CreateVaultEpochError = CreateVaultEpochErrors[keyof CreateVaultEpochErrors];
+
+export type DeleteVaultEpochData = {
+    body?: never;
+    path: {
+        vaultId: string;
+        epochId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/epochs/{epochId}';
+};
+
+export type DeleteVaultEpochErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteVaultEpochError = DeleteVaultEpochErrors[keyof DeleteVaultEpochErrors];
+
+export type GetVaultEpochData = {
+    body?: never;
+    path: {
+        vaultId: string;
+        epochId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/epochs/{epochId}';
+};
+
+export type GetVaultEpochErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetVaultEpochError = GetVaultEpochErrors[keyof GetVaultEpochErrors];
+
+export type UpdateVaultEpochData = {
+    body: {
+        epochNumber?: number;
+        targetSize?: string | null;
+        /**
+         * On a state transition, opensAt/closesAt are set automatically to the server clock (opens_at when transitioning to 'open', closes_at when transitioning to 'closed') — they cannot be set directly.
+         */
+        state?: 'upcoming' | 'open' | 'closed';
+    };
+    path: {
+        vaultId: string;
+        epochId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/epochs/{epochId}';
+};
+
+export type UpdateVaultEpochErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type UpdateVaultEpochError = UpdateVaultEpochErrors[keyof UpdateVaultEpochErrors];
+
+export type GetVaultBorrowerOpportunitiesData = {
+    body?: never;
+    path: {
+        vaultId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/borrower-opportunities';
+};
+
+export type GetVaultBorrowerOpportunitiesErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetVaultBorrowerOpportunitiesError = GetVaultBorrowerOpportunitiesErrors[keyof GetVaultBorrowerOpportunitiesErrors];
+
+export type GetVaultBorrowerOpportunitiesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        borrowerOpportunities: Array<{
+            id: string;
+            companyType: 'payments' | 'remittance';
+            status: 'exploratory' | 'diligence' | 'terms_signed';
+            targetAmountMin: string;
+            targetAmountMax: string | null;
+            targetApyMinBps: number;
+            targetApyMaxBps: number | null;
+            createdAt: string;
+            updatedAt: string;
+        }>;
+    };
+};
+
+export type GetVaultBorrowerOpportunitiesResponse = GetVaultBorrowerOpportunitiesResponses[keyof GetVaultBorrowerOpportunitiesResponses];
+
+export type CreateVaultBorrowerOpportunityData = {
+    body: {
+        companyType: 'payments' | 'remittance';
+        status?: 'exploratory' | 'diligence' | 'terms_signed';
+        targetAmountMin: string;
+        targetAmountMax?: string | null;
+        targetApyMinBps: number;
+        targetApyMaxBps?: number | null;
+    };
+    path: {
+        vaultId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/borrower-opportunities';
+};
+
+export type CreateVaultBorrowerOpportunityErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type CreateVaultBorrowerOpportunityError = CreateVaultBorrowerOpportunityErrors[keyof CreateVaultBorrowerOpportunityErrors];
+
+export type CreateVaultBorrowerOpportunityResponses = {
+    /**
+     * Default Response
+     */
+    201: {
+        id: string;
+        companyType: 'payments' | 'remittance';
+        status: 'exploratory' | 'diligence' | 'terms_signed';
+        targetAmountMin: string;
+        targetAmountMax: string | null;
+        targetApyMinBps: number;
+        targetApyMaxBps: number | null;
+        createdAt: string;
+        updatedAt: string;
+    };
+};
+
+export type CreateVaultBorrowerOpportunityResponse = CreateVaultBorrowerOpportunityResponses[keyof CreateVaultBorrowerOpportunityResponses];
+
+export type DeleteVaultBorrowerOpportunityData = {
+    body?: never;
+    path: {
+        vaultId: string;
+        opportunityId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/borrower-opportunities/{opportunityId}';
+};
+
+export type DeleteVaultBorrowerOpportunityErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteVaultBorrowerOpportunityError = DeleteVaultBorrowerOpportunityErrors[keyof DeleteVaultBorrowerOpportunityErrors];
+
+export type DeleteVaultBorrowerOpportunityResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: true;
+    };
+};
+
+export type DeleteVaultBorrowerOpportunityResponse = DeleteVaultBorrowerOpportunityResponses[keyof DeleteVaultBorrowerOpportunityResponses];
+
+export type UpdateVaultBorrowerOpportunityData = {
+    body: {
+        companyType?: 'payments' | 'remittance';
+        status?: 'exploratory' | 'diligence' | 'terms_signed';
+        targetAmountMin?: string;
+        targetAmountMax?: string | null;
+        targetApyMinBps?: number;
+        targetApyMaxBps?: number | null;
+    };
+    path: {
+        vaultId: string;
+        opportunityId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/borrower-opportunities/{opportunityId}';
+};
+
+export type UpdateVaultBorrowerOpportunityErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type UpdateVaultBorrowerOpportunityError = UpdateVaultBorrowerOpportunityErrors[keyof UpdateVaultBorrowerOpportunityErrors];
+
+export type UpdateVaultBorrowerOpportunityResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        id: string;
+        companyType: 'payments' | 'remittance';
+        status: 'exploratory' | 'diligence' | 'terms_signed';
+        targetAmountMin: string;
+        targetAmountMax: string | null;
+        targetApyMinBps: number;
+        targetApyMaxBps: number | null;
+        createdAt: string;
+        updatedAt: string;
+    };
+};
+
+export type UpdateVaultBorrowerOpportunityResponse = UpdateVaultBorrowerOpportunityResponses[keyof UpdateVaultBorrowerOpportunityResponses];
+
+export type GetVaultOriginationData = {
+    body?: never;
+    path: {
+        /**
+         * Vault ID
+         */
+        vaultId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/origination';
+};
+
+export type GetVaultOriginationErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetVaultOriginationError = GetVaultOriginationErrors[keyof GetVaultOriginationErrors];
+
+export type GetVaultOriginationResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        vaultId: string;
+        asOf: string;
+        /**
+         * Asset-token decimals for every smallest-unit field
+         */
+        decimals: number | null;
+        /**
+         * Load-bearing qualifier — must be surfaced, not footnoted
+         */
+        basis: 'pre_commitment_estimate';
+        /**
+         * Always false: nothing here is a signed obligation
+         */
+        contractual: false;
+        stats: {
+            /**
+             * Σ expectedSize over in-flight deals, smallest units
+             */
+            pipelineTotal: string;
+            /**
+             * Σ floor(expectedSize × conversionBps / 10000) over in-flight deals, smallest units
+             */
+            probabilityWeighted: string;
+            /**
+             * Size-weighted expected yield in bps; null when no in-flight deal has both a size and a yield
+             */
+            projectedYieldBps: number | null;
+            /**
+             * Σ expectedSize of in-flight deals targeted to fund on or before fundingByHorizonDate
+             */
+            fundingByHorizon: string | null;
+            /**
+             * Latest target funding date across in-flight deals; null when none carries one
+             */
+            fundingByHorizonDate: string | null;
+            /**
+             * funded / (funded + declined + withdrawn), 0–1; null when nothing has concluded
+             */
+            acceptanceRate: number | null;
+            /**
+             * Scenario band: low = current net yield if nothing converts, high = yield with idle capital deployed at the pipeline's expected rate, net of the management fee. Null when any on-chain input is unavailable.
+             */
+            projectedNetApyRange: {
+                low: number;
+                high: number;
+            } | null;
+        };
+        /**
+         * Count and total size per stage, for all six states in canonical board order including empty ones
+         */
+        stageBoard: Array<{
+            state: 'diligence' | 'term_sheet' | 'committed' | 'funded' | 'declined' | 'withdrawn';
+            count: number;
+            /**
+             * Smallest units
+             */
+            totalSize: string;
+        }>;
+        /**
+         * All pipeline rows in curator board order. Labels (J, K, L) are pseudonyms independent of the funded loan book's letters.
+         */
+        opportunities: Array<{
+            id: string;
+            label: string;
+            state: 'diligence' | 'term_sheet' | 'committed' | 'funded' | 'declined' | 'withdrawn';
+            borrowerType: string;
+            expectedSize?: string | null;
+            expectedYieldBps?: number | null;
+            conversionBps?: number | null;
+            targetFundingBy?: string | null;
+            targetFundingLabel?: string | null;
+            geo?: string | null;
+            sector?: string | null;
+            sortOrder: number;
+            createdAt: string;
+            updatedAt: string;
+        }>;
+        /**
+         * Declined and withdrawn deals grouped by reason, size desc. Rows without a reason are omitted.
+         */
+        declines: Array<{
+            outcomeReason: string;
+            count: number;
+            /**
+             * Smallest units
+             */
+            totalSize: string;
+        }>;
+        /**
+         * Fields that failed to compute (e.g. ["projectedNetApyRange"])
+         */
+        unavailable: Array<string>;
+    };
+};
+
+export type GetVaultOriginationResponse = GetVaultOriginationResponses[keyof GetVaultOriginationResponses];
+
+export type ListOriginationOpportunitiesData = {
+    body?: never;
+    path: {
+        vaultId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/origination/opportunities';
+};
+
+export type ListOriginationOpportunitiesErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type ListOriginationOpportunitiesError = ListOriginationOpportunitiesErrors[keyof ListOriginationOpportunitiesErrors];
+
+export type ListOriginationOpportunitiesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        opportunities: Array<{
+            id: string;
+            vaultAddress: string;
+            networkId: string;
+            state: 'diligence' | 'term_sheet' | 'committed' | 'funded' | 'declined' | 'withdrawn';
+            borrowerType: string;
+            /**
+             * Smallest-unit non-negative integer string
+             */
+            expectedSize?: string | null;
+            expectedYieldBps?: number | null;
+            conversionBps?: number | null;
+            outcomeReason?: string | null;
+            targetFundingBy?: string | null;
+            targetFundingLabel?: string | null;
+            geo?: string | null;
+            sector?: string | null;
+            label: string;
+            sortOrder: number;
+            createdAt: string;
+            updatedAt: string;
+        }>;
+        total: number;
+    };
+};
+
+export type ListOriginationOpportunitiesResponse = ListOriginationOpportunitiesResponses[keyof ListOriginationOpportunitiesResponses];
+
+export type CreateOriginationOpportunityData = {
+    body: {
+        state?: 'diligence' | 'term_sheet' | 'committed' | 'funded' | 'declined' | 'withdrawn';
+        /**
+         * Counterparty descriptor, e.g. 'Card issuer'
+         */
+        borrowerType: string;
+        /**
+         * Smallest-unit non-negative integer string, max 78 digits (numeric(78,0)); omit when unscoped
+         */
+        expectedSize?: string | null;
+        /**
+         * Expected all-in yield in basis points (1250 = 12.50%)
+         */
+        expectedYieldBps?: number | null;
+        /**
+         * Close probability in basis points; null means unscored and contributes 0 to the probability-weighted total
+         */
+        conversionBps?: number | null;
+        /**
+         * Why a terminal deal ended, e.g. 'Pricing misalignment'
+         */
+        outcomeReason?: string | null;
+        /**
+         * Machine-comparable target funding date, summed for the funding-by tile
+         */
+        targetFundingBy?: string | null;
+        /**
+         * Display window, e.g. 'Sep 8 – 15', 'Q4 2026'
+         */
+        targetFundingLabel?: string | null;
+        geo?: string | null;
+        sector?: string | null;
+        /**
+         * Curator pseudonym shown to depositors, e.g. 'J'. Unique per vault.
+         */
+        label: string;
+        /**
+         * Board ordering within a stage column
+         */
+        sortOrder?: number;
+    };
+    path: {
+        vaultId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/origination/opportunities';
+};
+
+export type CreateOriginationOpportunityErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type CreateOriginationOpportunityError = CreateOriginationOpportunityErrors[keyof CreateOriginationOpportunityErrors];
+
+export type CreateOriginationOpportunityResponses = {
+    /**
+     * Default Response
+     */
+    201: {
+        id: string;
+        vaultAddress: string;
+        networkId: string;
+        state: 'diligence' | 'term_sheet' | 'committed' | 'funded' | 'declined' | 'withdrawn';
+        borrowerType: string;
+        /**
+         * Smallest-unit non-negative integer string
+         */
+        expectedSize?: string | null;
+        expectedYieldBps?: number | null;
+        conversionBps?: number | null;
+        outcomeReason?: string | null;
+        targetFundingBy?: string | null;
+        targetFundingLabel?: string | null;
+        geo?: string | null;
+        sector?: string | null;
+        label: string;
+        sortOrder: number;
+        createdAt: string;
+        updatedAt: string;
+    };
+};
+
+export type CreateOriginationOpportunityResponse = CreateOriginationOpportunityResponses[keyof CreateOriginationOpportunityResponses];
+
+export type DeleteOriginationOpportunityData = {
+    body?: never;
+    path: {
+        vaultId: string;
+        opportunityId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/origination/opportunities/{opportunityId}';
+};
+
+export type DeleteOriginationOpportunityErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type DeleteOriginationOpportunityError = DeleteOriginationOpportunityErrors[keyof DeleteOriginationOpportunityErrors];
+
+export type DeleteOriginationOpportunityResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        success: boolean;
+        message: string;
+    };
+};
+
+export type DeleteOriginationOpportunityResponse = DeleteOriginationOpportunityResponses[keyof DeleteOriginationOpportunityResponses];
+
+export type GetOriginationOpportunityData = {
+    body?: never;
+    path: {
+        vaultId: string;
+        opportunityId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/origination/opportunities/{opportunityId}';
+};
+
+export type GetOriginationOpportunityErrors = {
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetOriginationOpportunityError = GetOriginationOpportunityErrors[keyof GetOriginationOpportunityErrors];
+
+export type GetOriginationOpportunityResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        id: string;
+        vaultAddress: string;
+        networkId: string;
+        state: 'diligence' | 'term_sheet' | 'committed' | 'funded' | 'declined' | 'withdrawn';
+        borrowerType: string;
+        /**
+         * Smallest-unit non-negative integer string
+         */
+        expectedSize?: string | null;
+        expectedYieldBps?: number | null;
+        conversionBps?: number | null;
+        outcomeReason?: string | null;
+        targetFundingBy?: string | null;
+        targetFundingLabel?: string | null;
+        geo?: string | null;
+        sector?: string | null;
+        label: string;
+        sortOrder: number;
+        createdAt: string;
+        updatedAt: string;
+    };
+};
+
+export type GetOriginationOpportunityResponse = GetOriginationOpportunityResponses[keyof GetOriginationOpportunityResponses];
+
+export type UpdateOriginationOpportunityData = {
+    body: {
+        state?: 'diligence' | 'term_sheet' | 'committed' | 'funded' | 'declined' | 'withdrawn';
+        /**
+         * Counterparty descriptor, e.g. 'Card issuer'
+         */
+        borrowerType?: string;
+        /**
+         * Smallest-unit non-negative integer string, max 78 digits (numeric(78,0)); omit when unscoped
+         */
+        expectedSize?: string | null;
+        /**
+         * Expected all-in yield in basis points (1250 = 12.50%)
+         */
+        expectedYieldBps?: number | null;
+        /**
+         * Close probability in basis points; null means unscored and contributes 0 to the probability-weighted total
+         */
+        conversionBps?: number | null;
+        /**
+         * Why a terminal deal ended, e.g. 'Pricing misalignment'
+         */
+        outcomeReason?: string | null;
+        /**
+         * Machine-comparable target funding date, summed for the funding-by tile
+         */
+        targetFundingBy?: string | null;
+        /**
+         * Display window, e.g. 'Sep 8 – 15', 'Q4 2026'
+         */
+        targetFundingLabel?: string | null;
+        geo?: string | null;
+        sector?: string | null;
+        /**
+         * Curator pseudonym shown to depositors, e.g. 'J'. Unique per vault.
+         */
+        label?: string;
+        /**
+         * Board ordering within a stage column
+         */
+        sortOrder?: number;
+    };
+    path: {
+        vaultId: string;
+        opportunityId: string;
+    };
+    query?: never;
+    url: '/v3/vaults/{vaultId}/origination/opportunities/{opportunityId}';
+};
+
+export type UpdateOriginationOpportunityErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type UpdateOriginationOpportunityError = UpdateOriginationOpportunityErrors[keyof UpdateOriginationOpportunityErrors];
+
+export type UpdateOriginationOpportunityResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        id: string;
+        vaultAddress: string;
+        networkId: string;
+        state: 'diligence' | 'term_sheet' | 'committed' | 'funded' | 'declined' | 'withdrawn';
+        borrowerType: string;
+        /**
+         * Smallest-unit non-negative integer string
+         */
+        expectedSize?: string | null;
+        expectedYieldBps?: number | null;
+        conversionBps?: number | null;
+        outcomeReason?: string | null;
+        targetFundingBy?: string | null;
+        targetFundingLabel?: string | null;
+        geo?: string | null;
+        sector?: string | null;
+        label: string;
+        sortOrder: number;
+        createdAt: string;
+        updatedAt: string;
+    };
+};
+
+export type UpdateOriginationOpportunityResponse = UpdateOriginationOpportunityResponses[keyof UpdateOriginationOpportunityResponses];
+
 export type GenerateWalletChallengeData = {
     body: {
         /**
@@ -4381,6 +6939,10 @@ export type GenerateWalletChallengeErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
 };
 
 export type GenerateWalletChallengeError = GenerateWalletChallengeErrors[keyof GenerateWalletChallengeErrors];
@@ -4443,6 +7005,10 @@ export type VerifyWalletAttestationErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
     /**
      * Default Response
@@ -4488,6 +7054,10 @@ export type ListAttestedWalletsErrors = {
      * Default Response
      */
     401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
     /**
      * Default Response
      */
@@ -4550,6 +7120,10 @@ export type UpdateEmailSubscriptionsErrors = {
     /**
      * Default Response
      */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
     404: ErrorResponse;
 };
 
@@ -4579,35 +7153,6 @@ export type UpdateEmailSubscriptionsResponses = {
 };
 
 export type UpdateEmailSubscriptionsResponse = UpdateEmailSubscriptionsResponses[keyof UpdateEmailSubscriptionsResponses];
-
-export type UnsubscribeViaLinkData = {
-    body?: never;
-    path?: never;
-    query: {
-        token: string;
-    };
-    url: '/email/unsubscribe';
-};
-
-export type UnsubscribeViaOneClickData = {
-    body?: never;
-    path?: never;
-    query: {
-        token: string;
-    };
-    url: '/email/unsubscribe';
-};
-
-export type UnsubscribeViaOneClickResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        success?: boolean;
-    };
-};
-
-export type UnsubscribeViaOneClickResponse = UnsubscribeViaOneClickResponses[keyof UnsubscribeViaOneClickResponses];
 
 export type ListOrgMultisigsData = {
     body?: never;
@@ -4664,6 +7209,4976 @@ export type ListOrgMultisigsResponses = {
 };
 
 export type ListOrgMultisigsResponse = ListOrgMultisigsResponses[keyof ListOrgMultisigsResponses];
+
+export type ListOrgMembersData = {
+    body?: never;
+    path: {
+        orgId: string;
+    };
+    query?: never;
+    url: '/v3/organizations/{orgId}/members';
+};
+
+export type ListOrgMembersErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type ListOrgMembersError = ListOrgMembersErrors[keyof ListOrgMembersErrors];
+
+export type ListOrgMembersResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        members: Array<{
+            userId: string;
+            email: string;
+            firstName: string | null;
+            lastName: string | null;
+            role: 'viewer' | 'admin';
+            /**
+             * When the membership was created (not when the user record was created)
+             */
+            createdAt: string;
+        }>;
+    };
+};
+
+export type ListOrgMembersResponse = ListOrgMembersResponses[keyof ListOrgMembersResponses];
+
+export type AddOrgMemberData = {
+    body: {
+        email: string;
+        role?: 'viewer' | 'admin';
+    };
+    path: {
+        orgId: string;
+    };
+    query?: never;
+    url: '/v3/organizations/{orgId}/members';
+};
+
+export type AddOrgMemberErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+};
+
+export type AddOrgMemberError = AddOrgMemberErrors[keyof AddOrgMemberErrors];
+
+export type AddOrgMemberResponses = {
+    /**
+     * Default Response
+     */
+    201: {
+        member: {
+            userId: string;
+            email: string;
+            firstName: string | null;
+            lastName: string | null;
+            role: 'viewer' | 'admin';
+            /**
+             * When the membership was created (not when the user record was created)
+             */
+            createdAt: string;
+        };
+    };
+};
+
+export type AddOrgMemberResponse = AddOrgMemberResponses[keyof AddOrgMemberResponses];
+
+export type ListMyTodosData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The organization to list to-dos for. The caller must be a member of it.
+         */
+        organizationId: string;
+        /**
+         * Items on one page.
+         */
+        limit?: number;
+        /**
+         * The `nextCursor` of the page before the one wanted. Leave out for the first page. Opaque: do not build or parse one.
+         */
+        cursor?: string;
+    };
+    url: '/v3/me/todos';
+};
+
+export type ListMyTodosErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type ListMyTodosError = ListMyTodosErrors[keyof ListMyTodosErrors];
+
+export type ListMyTodosResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        organizationId: string;
+        generatedAt: string;
+        /**
+         * Sum of every item's `count` over the whole list, not only this page.
+         */
+        count: number;
+        /**
+         * True when a lookup failed (`error`) or a list was cut short (`truncated`) on this request: some items may be missing from the whole list, not only from this page. A failed lookup may succeed when asked again; a cut-short list stays cut short.
+         */
+        partial: boolean;
+        failedSources: Array<{
+            kind: 'turnkey_approval' | 'credit_proposal' | 'refinance_proposal' | 'set_fees_proposal' | 'line_deadline' | 'deposit_requests' | 'redemptions' | 'whitelist_requests';
+            vaultId?: string;
+            facilityId?: string;
+            /**
+             * `error`: the lookup failed this time, for the vault or facility named when there is one. `truncated`: the organization has more vaults or facilities than one request reads, so items of this kind may be missing. Both set `partial`.
+             */
+            reason: 'error' | 'truncated';
+        }>;
+        items: Array<{
+            /**
+             * Stable across calls: `approval:<activityId>`, `proposal:<proposalId>`, `deadline:<facilityId>:<lineTokenId>` (borrower), `deadline:<vaultId>:<facilityAddress>:<lineTokenId>` (curator), `<vaultId>:deposits`, `<vaultId>:redemptions`, `<vaultId>:whitelist`.
+             */
+            id: string;
+            kind: 'turnkey_approval' | 'credit_proposal' | 'refinance_proposal' | 'set_fees_proposal' | 'line_deadline' | 'deposit_requests' | 'redemptions' | 'whitelist_requests';
+            role: 'borrower' | 'curator';
+            organizationId: string;
+            /**
+             * 1 for a single item, N for a queue (N pending requests). The badge is the sum.
+             */
+            count: number;
+            /**
+             * Proposal deadline, approval expiry or credit line deadline. Null when the item has none.
+             */
+            dueAt: string | null;
+            /**
+             * Set by deadline kinds only, as of `generatedAt`.
+             */
+            dueState: 'upcoming' | 'lapsed';
+            amount: {
+                /**
+                 * Integer amount in the token's smallest unit.
+                 */
+                raw: string;
+                decimals: number;
+                symbol: string;
+                tokenAddress: string;
+                networkId: string;
+            } | null;
+            facility: {
+                id: string;
+                address: string;
+                /**
+                 * CAIP-2 network id, e.g. eip155:8453
+                 */
+                networkId: string;
+                /**
+                 * Null when unset, and always null on another organization's facility.
+                 */
+                label: string | null;
+            } | null;
+            vault: {
+                id: string;
+                address: string;
+                /**
+                 * CAIP-2 network id, e.g. eip155:8453
+                 */
+                networkId: string;
+                /**
+                 * Null when unset, and always null on another organization's facility.
+                 */
+                label: string | null;
+            } | null;
+            /**
+             * The other side. On a borrower item: the organization the lender address is registered to, or null when there is none or it is private. On a curator item: the borrower, named by its organization, or for a private organization by its public alias or the facility's short address.
+             */
+            counterparty: {
+                organizationId: string;
+                name: string;
+            } | null;
+            refs: {
+                proposalId: string | null;
+                /**
+                 * As on the facility proposals route: new_credit, refinance, set_fees or unknown.
+                 */
+                proposalType: string | null;
+                activityId: string | null;
+                lineTokenId: string | null;
+                takerSide: 'borrower' | 'lender';
+                /**
+                 * The address that must accept. The client enables Accept only when this wallet is connected.
+                 */
+                takerAddress: string | null;
+                /**
+                 * Turnkey approvals only: the decoded proposal kind.
+                 */
+                approvalKind: string | null;
+                /**
+                 * Turnkey approvals only: which side started the request.
+                 */
+                initiatorSide: 'borrower' | 'credit-coop' | 'unknown';
+            };
+            /**
+             * What the caller's organization may do from Home, from its role in the item and the caller's role in the organization. Never from a wallet: every action re-checks when opened and on chain.
+             */
+            actions: Array<'accept' | 'open' | 'review' | 'contact' | 'refinance'>;
+        }>;
+        /**
+         * Pass back as `cursor` for the page after this one. Null on the last page.
+         */
+        nextCursor: string | null;
+    };
+};
+
+export type ListMyTodosResponse = ListMyTodosResponses[keyof ListMyTodosResponses];
+
+export type CountMyTodosData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The organization to list to-dos for. The caller must be a member of it.
+         */
+        organizationId: string;
+    };
+    url: '/v3/me/todos/count';
+};
+
+export type CountMyTodosErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type CountMyTodosError = CountMyTodosErrors[keyof CountMyTodosErrors];
+
+export type CountMyTodosResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        count: number;
+        /**
+         * True when a lookup failed (`error`) or a list was cut short (`truncated`) on this request: some items may be missing from the whole list, not only from this page. A failed lookup may succeed when asked again; a cut-short list stays cut short.
+         */
+        partial: boolean;
+    };
+};
+
+export type CountMyTodosResponse = CountMyTodosResponses[keyof CountMyTodosResponses];
+
+export type GetOnchainSendData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v3/onchain/sends/{id}';
+};
+
+export type GetOnchainSendErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetOnchainSendError = GetOnchainSendErrors[keyof GetOnchainSendErrors];
+
+export type GetOnchainSendResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        id: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        chainId?: number | null;
+        networkId?: string | null;
+        to?: string | null;
+        verb?: string | null;
+        runId?: string | null;
+        step?: number | null;
+        transactionHash?: string | null;
+        activityId?: string | null;
+        preflightRevert?: {
+            [key: string]: unknown;
+        } | null;
+        errorClass?: string | null;
+        reason?: string | null;
+        createdAt: string;
+        updatedAt: string;
+    };
+};
+
+export type GetOnchainSendResponse = GetOnchainSendResponses[keyof GetOnchainSendResponses];
+
+export type BorrowerVerbBorrowData = {
+    body: {
+        /**
+         * Credit position id on the selected line
+         */
+        lineOfCreditId: string;
+        /**
+         * Amount in the token's SMALLEST unit as a plain integer string — NOT adjusted for decimals (e.g. 100000000 = 100 tokens on a 6-decimal token). Must not exceed the amount currently drawable on the position; borrowing exactly that amount is allowed.
+         */
+        amount: string;
+        /**
+         * Destination address (must be on the live allowlist)
+         */
+        to: string;
+        /**
+         * Required for a topology v2 (multi-line) org; optional for v1
+         */
+        lineAddress?: string;
+        /**
+         * CAIP-2 network id of lineAddress. Required with lineAddress
+         */
+        networkId?: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/borrow';
+};
+
+export type BorrowerVerbBorrowErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerVerbBorrowError = BorrowerVerbBorrowErrors[keyof BorrowerVerbBorrowErrors];
+
+export type BorrowerVerbBorrowResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+        /**
+         * Only present when status is awaiting_consensus — ACTIVE borrower members who have not yet signed (CTO clarification 2026-09-01: accept/refinance require 2 borrower humans, enforced by Turnkey policy, never by this API).
+         */
+        awaitingMembers?: Array<{
+            subjectRef?: unknown;
+            providerUserId?: string;
+            email?: unknown;
+            isCaller?: boolean;
+        }>;
+    };
+};
+
+export type BorrowerVerbBorrowResponse = BorrowerVerbBorrowResponses[keyof BorrowerVerbBorrowResponses];
+
+export type BorrowerVerbRepayData = {
+    body: {
+        /**
+         * Amount in the token's SMALLEST unit as a plain integer string — NOT adjusted for decimals (e.g. 100000000 = 100 tokens on a 6-decimal token).
+         */
+        amount: string;
+        /**
+         * Required for a topology v2 (multi-line) org; optional for v1
+         */
+        lineAddress?: string;
+        /**
+         * CAIP-2 network id of lineAddress. Required with lineAddress
+         */
+        networkId?: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/repay';
+};
+
+export type BorrowerVerbRepayErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerVerbRepayError = BorrowerVerbRepayErrors[keyof BorrowerVerbRepayErrors];
+
+export type BorrowerVerbRepayResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+        /**
+         * Only present when status is awaiting_consensus — ACTIVE borrower members who have not yet signed (CTO clarification 2026-09-01: accept/refinance require 2 borrower humans, enforced by Turnkey policy, never by this API).
+         */
+        awaitingMembers?: Array<{
+            subjectRef?: unknown;
+            providerUserId?: string;
+            email?: unknown;
+            isCaller?: boolean;
+        }>;
+    };
+};
+
+export type BorrowerVerbRepayResponse = BorrowerVerbRepayResponses[keyof BorrowerVerbRepayResponses];
+
+export type BorrowerVerbAcceptPrepareData = {
+    body: {
+        /**
+         * The open proposal id (bytes32) to counter-sign
+         */
+        proposalId: string;
+        /**
+         * The line of credit address
+         */
+        lineAddress: string;
+        /**
+         * CAIP-2 network id (e.g. eip155:11155111)
+         */
+        networkId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/accept-prepare';
+};
+
+export type BorrowerVerbAcceptPrepareErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerVerbAcceptPrepareError = BorrowerVerbAcceptPrepareErrors[keyof BorrowerVerbAcceptPrepareErrors];
+
+export type BorrowerVerbAcceptPrepareResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        to: string;
+        data: string;
+        value: string;
+        chainId: number;
+    };
+};
+
+export type BorrowerVerbAcceptPrepareResponse = BorrowerVerbAcceptPrepareResponses[keyof BorrowerVerbAcceptPrepareResponses];
+
+export type BorrowerVerbRefinancePrepareData = {
+    body: {
+        /**
+         * The open proposal id (bytes32) to counter-sign
+         */
+        proposalId: string;
+        /**
+         * The line of credit address
+         */
+        lineAddress: string;
+        /**
+         * CAIP-2 network id (e.g. eip155:11155111)
+         */
+        networkId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/refinance-prepare';
+};
+
+export type BorrowerVerbRefinancePrepareErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerVerbRefinancePrepareError = BorrowerVerbRefinancePrepareErrors[keyof BorrowerVerbRefinancePrepareErrors];
+
+export type BorrowerVerbRefinancePrepareResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        to: string;
+        data: string;
+        value: string;
+        chainId: number;
+    };
+};
+
+export type BorrowerVerbRefinancePrepareResponse = BorrowerVerbRefinancePrepareResponses[keyof BorrowerVerbRefinancePrepareResponses];
+
+export type BorrowerVerbSetFeesPrepareData = {
+    body: {
+        /**
+         * The open set_fees proposal id (bytes32) to counter-sign
+         */
+        proposalId: string;
+        /**
+         * The line of credit address
+         */
+        lineAddress: string;
+        /**
+         * CAIP-2 network id (e.g. eip155:11155111)
+         */
+        networkId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/set-fees-prepare';
+};
+
+export type BorrowerVerbSetFeesPrepareErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerVerbSetFeesPrepareError = BorrowerVerbSetFeesPrepareErrors[keyof BorrowerVerbSetFeesPrepareErrors];
+
+export type BorrowerVerbSetFeesPrepareResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        to: string;
+        data: string;
+        value: string;
+        chainId: number;
+    };
+};
+
+export type BorrowerVerbSetFeesPrepareResponse = BorrowerVerbSetFeesPrepareResponses[keyof BorrowerVerbSetFeesPrepareResponses];
+
+export type BorrowerVerbRevokeConsentData = {
+    body: {
+        /**
+         * The open proposal id (bytes32) to revoke
+         */
+        proposalId: string;
+        /**
+         * The line of credit address
+         */
+        lineAddress: string;
+        /**
+         * CAIP-2 network id (e.g. eip155:11155111)
+         */
+        networkId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/revoke-consent';
+};
+
+export type BorrowerVerbRevokeConsentErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerVerbRevokeConsentError = BorrowerVerbRevokeConsentErrors[keyof BorrowerVerbRevokeConsentErrors];
+
+export type BorrowerVerbRevokeConsentResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+        /**
+         * Only present when status is awaiting_consensus — ACTIVE borrower members who have not yet signed (CTO clarification 2026-09-01: accept/refinance require 2 borrower humans, enforced by Turnkey policy, never by this API).
+         */
+        awaitingMembers?: Array<{
+            subjectRef?: unknown;
+            providerUserId?: string;
+            email?: unknown;
+            isCaller?: boolean;
+        }>;
+    };
+};
+
+export type BorrowerVerbRevokeConsentResponse = BorrowerVerbRevokeConsentResponses[keyof BorrowerVerbRevokeConsentResponses];
+
+export type BorrowerAcceptSubmitData = {
+    body: {
+        /**
+         * The open proposal id (bytes32) to counter-sign
+         */
+        proposalId: string;
+        /**
+         * The line of credit address
+         */
+        lineAddress: string;
+        /**
+         * CAIP-2 network id (e.g. eip155:11155111), NOT a numeric chain id
+         */
+        networkId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+        /**
+         * Topology v2 ONLY: the borrower's passkey-stamped ETH_SEND_TRANSACTION (from the /accept-prepare, /refinance-prepare or /set-fees-prepare calldata). Omit for a v1 sub-org.
+         */
+        signedRequest?: {
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/accept-submit';
+};
+
+export type BorrowerAcceptSubmitErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: {
+        error?: string;
+        message?: string;
+        statusCode?: number;
+        /**
+         * 'CONSENSUS_ALREADY_PENDING' — an identical accept/refinance is already parked for consensus on this sub-org
+         */
+        reason?: string;
+        /**
+         * The already-pending Turnkey activity id. Refetch GET /v3/onchain/legacy/borrower/activities and approve THIS activity instead of re-submitting.
+         */
+        activityId?: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerAcceptSubmitError = BorrowerAcceptSubmitErrors[keyof BorrowerAcceptSubmitErrors];
+
+export type BorrowerAcceptSubmitResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        /**
+         * v1 only
+         */
+        transactionHash?: string;
+        /**
+         * v2 only
+         */
+        activityId?: string;
+        /**
+         * v2 only
+         */
+        status?: string;
+        /**
+         * v2 only; distinct borrower-member votes only, excludes cc-root
+         */
+        approvalsReceived?: number;
+        /**
+         * v2 only
+         */
+        approvalsRequired?: number;
+        /**
+         * v2 only; whether cc-root has co-signed (reported separately from approvalsReceived)
+         */
+        ccApproved?: boolean;
+        /**
+         * v2 only; present only when this stamp itself completed the send (an m=1 org whose first stamp satisfies consensus immediately). Sponsored-send outcome for a COMPLETED ETH_SEND activity. state: pending = Turnkey has not resolved it yet (not a failure); sent = broadcast, txHash present; failed = the gas-station send failed (see revertSummary); unknown = could not be resolved.
+         */
+        send?: {
+            state?: 'pending' | 'sent' | 'failed' | 'unknown';
+            /**
+             * Opaque Turnkey id — NOT a transaction hash
+             */
+            sendTransactionStatusId?: unknown;
+            txHash?: unknown;
+            txError?: unknown;
+            revertSummary?: unknown;
+            revertChain?: Array<{
+                address?: unknown;
+                errorType?: unknown;
+                message?: unknown;
+                selector?: unknown;
+            }>;
+            txStatus?: unknown;
+            checkedAt?: string;
+        };
+    };
+};
+
+export type BorrowerAcceptSubmitResponse = BorrowerAcceptSubmitResponses[keyof BorrowerAcceptSubmitResponses];
+
+export type BorrowerRefinanceSubmitData = {
+    body: {
+        /**
+         * The open proposal id (bytes32) to counter-sign
+         */
+        proposalId: string;
+        /**
+         * The line of credit address
+         */
+        lineAddress: string;
+        /**
+         * CAIP-2 network id (e.g. eip155:11155111), NOT a numeric chain id
+         */
+        networkId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+        /**
+         * Topology v2 ONLY: the borrower's passkey-stamped ETH_SEND_TRANSACTION (from the /accept-prepare, /refinance-prepare or /set-fees-prepare calldata). Omit for a v1 sub-org.
+         */
+        signedRequest?: {
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/refinance-submit';
+};
+
+export type BorrowerRefinanceSubmitErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: {
+        error?: string;
+        message?: string;
+        statusCode?: number;
+        /**
+         * 'CONSENSUS_ALREADY_PENDING' — an identical accept/refinance is already parked for consensus on this sub-org
+         */
+        reason?: string;
+        /**
+         * The already-pending Turnkey activity id. Refetch GET /v3/onchain/legacy/borrower/activities and approve THIS activity instead of re-submitting.
+         */
+        activityId?: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerRefinanceSubmitError = BorrowerRefinanceSubmitErrors[keyof BorrowerRefinanceSubmitErrors];
+
+export type BorrowerRefinanceSubmitResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        /**
+         * v1 only
+         */
+        transactionHash?: string;
+        /**
+         * v2 only
+         */
+        activityId?: string;
+        /**
+         * v2 only
+         */
+        status?: string;
+        /**
+         * v2 only; distinct borrower-member votes only, excludes cc-root
+         */
+        approvalsReceived?: number;
+        /**
+         * v2 only
+         */
+        approvalsRequired?: number;
+        /**
+         * v2 only; whether cc-root has co-signed (reported separately from approvalsReceived)
+         */
+        ccApproved?: boolean;
+        /**
+         * v2 only; present only when this stamp itself completed the send (an m=1 org whose first stamp satisfies consensus immediately). Sponsored-send outcome for a COMPLETED ETH_SEND activity. state: pending = Turnkey has not resolved it yet (not a failure); sent = broadcast, txHash present; failed = the gas-station send failed (see revertSummary); unknown = could not be resolved.
+         */
+        send?: {
+            state?: 'pending' | 'sent' | 'failed' | 'unknown';
+            /**
+             * Opaque Turnkey id — NOT a transaction hash
+             */
+            sendTransactionStatusId?: unknown;
+            txHash?: unknown;
+            txError?: unknown;
+            revertSummary?: unknown;
+            revertChain?: Array<{
+                address?: unknown;
+                errorType?: unknown;
+                message?: unknown;
+                selector?: unknown;
+            }>;
+            txStatus?: unknown;
+            checkedAt?: string;
+        };
+    };
+};
+
+export type BorrowerRefinanceSubmitResponse = BorrowerRefinanceSubmitResponses[keyof BorrowerRefinanceSubmitResponses];
+
+export type BorrowerSetFeesSubmitData = {
+    body: {
+        /**
+         * The open proposal id (bytes32) to counter-sign
+         */
+        proposalId: string;
+        /**
+         * The line of credit address
+         */
+        lineAddress: string;
+        /**
+         * CAIP-2 network id (e.g. eip155:11155111), NOT a numeric chain id
+         */
+        networkId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+        /**
+         * Topology v2 ONLY: the borrower's passkey-stamped ETH_SEND_TRANSACTION (from the /accept-prepare, /refinance-prepare or /set-fees-prepare calldata). Omit for a v1 sub-org.
+         */
+        signedRequest?: {
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/set-fees-submit';
+};
+
+export type BorrowerSetFeesSubmitErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: {
+        error?: string;
+        message?: string;
+        statusCode?: number;
+        /**
+         * 'CONSENSUS_ALREADY_PENDING' — an identical accept/refinance is already parked for consensus on this sub-org
+         */
+        reason?: string;
+        /**
+         * The already-pending Turnkey activity id. Refetch GET /v3/onchain/legacy/borrower/activities and approve THIS activity instead of re-submitting.
+         */
+        activityId?: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerSetFeesSubmitError = BorrowerSetFeesSubmitErrors[keyof BorrowerSetFeesSubmitErrors];
+
+export type BorrowerSetFeesSubmitResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        /**
+         * v1 only
+         */
+        transactionHash?: string;
+        /**
+         * v2 only
+         */
+        activityId?: string;
+        /**
+         * v2 only
+         */
+        status?: string;
+        /**
+         * v2 only; distinct borrower-member votes only, excludes cc-root
+         */
+        approvalsReceived?: number;
+        /**
+         * v2 only
+         */
+        approvalsRequired?: number;
+        /**
+         * v2 only; whether cc-root has co-signed (reported separately from approvalsReceived)
+         */
+        ccApproved?: boolean;
+        /**
+         * v2 only; present only when this stamp itself completed the send (an m=1 org whose first stamp satisfies consensus immediately). Sponsored-send outcome for a COMPLETED ETH_SEND activity. state: pending = Turnkey has not resolved it yet (not a failure); sent = broadcast, txHash present; failed = the gas-station send failed (see revertSummary); unknown = could not be resolved.
+         */
+        send?: {
+            state?: 'pending' | 'sent' | 'failed' | 'unknown';
+            /**
+             * Opaque Turnkey id — NOT a transaction hash
+             */
+            sendTransactionStatusId?: unknown;
+            txHash?: unknown;
+            txError?: unknown;
+            revertSummary?: unknown;
+            revertChain?: Array<{
+                address?: unknown;
+                errorType?: unknown;
+                message?: unknown;
+                selector?: unknown;
+            }>;
+            txStatus?: unknown;
+            checkedAt?: string;
+        };
+    };
+};
+
+export type BorrowerSetFeesSubmitResponse = BorrowerSetFeesSubmitResponses[keyof BorrowerSetFeesSubmitResponses];
+
+export type BorrowerApproveActivityData = {
+    body: {
+        /**
+         * The Turnkey activity id this stamp votes on (moved from the path in the old route)
+         */
+        activityId: string;
+        /**
+         * The borrower's passkey-stamped Turnkey request, forwarded byte-for-byte — never reshaped.
+         */
+        signedRequest: {
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+        };
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/approve-activity';
+};
+
+export type BorrowerApproveActivityErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerApproveActivityError = BorrowerApproveActivityErrors[keyof BorrowerApproveActivityErrors];
+
+export type BorrowerRejectActivityData = {
+    body: {
+        /**
+         * The Turnkey activity id this stamp votes on (moved from the path in the old route)
+         */
+        activityId: string;
+        /**
+         * The borrower's passkey-stamped Turnkey request, forwarded byte-for-byte — never reshaped.
+         */
+        signedRequest: {
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+        };
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/reject-activity';
+};
+
+export type BorrowerRejectActivityErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerRejectActivityError = BorrowerRejectActivityErrors[keyof BorrowerRejectActivityErrors];
+
+export type BorrowerRailsDestinationSubmitData = {
+    body: {
+        /**
+         * The borrower's passkey-stamped CREATE_POLICY_V3 proposing a new PaymentRails routing destination (a configureToken route policy). Parks CONSENSUS_NEEDED for CC co-sign. The server re-verifies the condition/consensus/effect server-side before relaying — see relayBorrowerRailsDestinationProposal.
+         */
+        signedRequest: {
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+        };
+        /**
+         * Atum keeper B2: the passkey-stamped CREATE_POLICY_V3 of the route's Atum sign policy (from the prepare response's atumSignCompanion). REQUIRED for an atumBridge destination, refused for any other module type.
+         */
+        signedCompanionRequest?: {
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+        };
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/rails-destination-submit';
+};
+
+export type BorrowerRailsDestinationSubmitErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerRailsDestinationSubmitError = BorrowerRailsDestinationSubmitErrors[keyof BorrowerRailsDestinationSubmitErrors];
+
+export type BorrowerRailsDestinationPrepareData = {
+    body: {
+        /**
+         * EVM chain id the route policy pins
+         */
+        chainId: number;
+        /**
+         * The registered 'paymentRails' contract address
+         */
+        railsAddress: string;
+        /**
+         * The ERC-20 token this preset holds — must be one of GET /payment-rails rails[].allowedTokens for this chain, else 400 RAILS_TOKEN_NOT_ALLOWED
+         */
+        token: string;
+        /**
+         * The action module's actionType string (e.g. 'FORWARD', 'CCTP_BRIDGE', 'SWAP', 'COWSWAP')
+         */
+        actionType: string;
+        /**
+         * The registered 'actionModule' address
+         */
+        actionModule: string;
+        /**
+         * A financial amount as a decimal STRING, never a float — interpreted per minBalanceUnit
+         */
+        minBalance: string;
+        /**
+         * 'token' = token units (e.g. '1.5'), converted exactly with the token's on-chain decimals(); 'raw' = smallest-unit digits (use when decimals are unavailable)
+         */
+        minBalanceUnit: 'token' | 'raw';
+        /**
+         * 0x-prefixed ABI-encoded module params blob for this module's type (alternative to moduleFields)
+         */
+        moduleParams?: string;
+        /**
+         * Named module fields (every value a STRING: decimal digits for uint, 0x hex for address/bytes32/bytes) — exactly the action module's fieldSpec names (GET /payment-rails). The server encodes moduleParams.
+         */
+        moduleFields?: {
+            [key: string]: string;
+        };
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/rails-destination-prepare';
+};
+
+export type BorrowerRailsDestinationPrepareErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type BorrowerRailsDestinationPrepareError = BorrowerRailsDestinationPrepareErrors[keyof BorrowerRailsDestinationPrepareErrors];
+
+export type BorrowerRailsPresetReplacePrepareData = {
+    body: {
+        /**
+         * The live Turnkey policyId of the rails preset to replace
+         */
+        policyId: string;
+        /**
+         * EVM chain id the route policy pins (must match the live preset)
+         */
+        chainId: number;
+        /**
+         * The registered 'paymentRails' contract address (must match the live preset)
+         */
+        railsAddress: string;
+        /**
+         * Must match the live preset's token (which must still be an allowed railsToken — 400 RAILS_TOKEN_NOT_ALLOWED otherwise)
+         */
+        token: string;
+        /**
+         * Must match the live preset's actionType — only minBalance/moduleParams may change
+         */
+        actionType: string;
+        /**
+         * Must match the live preset's actionModule
+         */
+        actionModule: string;
+        /**
+         * keccak256(on) of the pair to replace (GET payment-rails presets[].presetKey) — REQUIRED when the route holds more than one preset for this token
+         */
+        presetKey?: string;
+        /**
+         * A financial amount as a decimal STRING, never a float — interpreted per minBalanceUnit
+         */
+        minBalance: string;
+        /**
+         * 'token' = token units (e.g. '1.5'), converted exactly with the token's on-chain decimals(); 'raw' = smallest-unit digits (use when decimals are unavailable)
+         */
+        minBalanceUnit: 'token' | 'raw';
+        /**
+         * 0x-prefixed ABI-encoded module params blob for this module's type (alternative to moduleFields)
+         */
+        moduleParams?: string;
+        /**
+         * Named module fields (every value a STRING: decimal digits for uint, 0x hex for address/bytes32/bytes) — exactly the action module's fieldSpec names (GET /payment-rails). The server encodes moduleParams.
+         */
+        moduleFields?: {
+            [key: string]: string;
+        };
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/rails-preset-replace-prepare';
+};
+
+export type BorrowerRailsPresetReplacePrepareErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type BorrowerRailsPresetReplacePrepareError = BorrowerRailsPresetReplacePrepareErrors[keyof BorrowerRailsPresetReplacePrepareErrors];
+
+export type BorrowerRailsPresetChangePrepareData = {
+    body: {
+        /**
+         * Whether to add a new preset or remove one of several
+         */
+        op: 'add' | 'remove_pair';
+        /**
+         * The live Turnkey policyId of the merged rails route being edited
+         */
+        policyId: string;
+        /**
+         * Required for op: 'add' — the new preset's exact-calldata inputs
+         */
+        preset?: {
+            /**
+             * EVM chain id the route policy pins (must match the live route)
+             */
+            chainId: number;
+            /**
+             * Must match the live route
+             */
+            railsAddress: string;
+            /**
+             * The ERC-20 token this preset holds — must be one of GET /payment-rails rails[].allowedTokens for this chain, else 400 RAILS_TOKEN_NOT_ALLOWED
+             */
+            token: string;
+            /**
+             * The action module's actionType string
+             */
+            actionType: string;
+            /**
+             * The registered 'actionModule' address
+             */
+            actionModule: string;
+            /**
+             * A financial amount as a decimal STRING, never a float — interpreted per minBalanceUnit
+             */
+            minBalance: string;
+            /**
+             * 'token' = token units (e.g. '1.5'), converted exactly with the token's on-chain decimals(); 'raw' = smallest-unit digits (use when decimals are unavailable)
+             */
+            minBalanceUnit: 'token' | 'raw';
+            /**
+             * 0x-prefixed ABI-encoded module params blob for this module's type (alternative to moduleFields)
+             */
+            moduleParams?: string;
+            /**
+             * Named module fields (every value a STRING: decimal digits for uint, 0x hex for address/bytes32/bytes) — exactly the action module's fieldSpec names (GET /payment-rails). The server encodes moduleParams.
+             */
+            moduleFields?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * Required for op: 'remove_pair' — keccak256(on) of the pair being removed
+         */
+        presetKey?: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/rails-preset-change-prepare';
+};
+
+export type BorrowerRailsPresetChangePrepareErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type BorrowerRailsPresetChangePrepareError = BorrowerRailsPresetChangePrepareErrors[keyof BorrowerRailsPresetChangePrepareErrors];
+
+export type BorrowerRailsRouteRemovalPrepareData = {
+    body: {
+        /**
+         * The rails route policy being deleted
+         */
+        policyId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/rails-route-removal-prepare';
+};
+
+export type BorrowerRailsRouteRemovalPrepareErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type BorrowerRailsRouteRemovalPrepareError = BorrowerRailsRouteRemovalPrepareErrors[keyof BorrowerRailsRouteRemovalPrepareErrors];
+
+export type BorrowerBorrowDestinationChangePrepareData = {
+    body: {
+        /**
+         * Whether to add a new destination or remove one of several
+         */
+        op: 'add' | 'remove';
+        /**
+         * The LoC line address this merged policy gates
+         */
+        line: string;
+        /**
+         * The destination being added or removed
+         */
+        destination: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/borrow-destination-change-prepare';
+};
+
+export type BorrowerBorrowDestinationChangePrepareErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type BorrowerBorrowDestinationChangePrepareError = BorrowerBorrowDestinationChangePrepareErrors[keyof BorrowerBorrowDestinationChangePrepareErrors];
+
+export type GetBorrowerPaymentRailsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/onchain/legacy/borrower/payment-rails';
+};
+
+export type GetBorrowerPaymentRailsErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetBorrowerPaymentRailsError = GetBorrowerPaymentRailsErrors[keyof GetBorrowerPaymentRailsErrors];
+
+export type GetBorrowerPaymentRailsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        /**
+         * null for a v1 / non-rails org
+         */
+        subOrgId?: unknown;
+        /**
+         * True iff this org is topology v2 (preset replace/add/remove available); false for a v1 / non-rails org
+         */
+        relayUpdateEnabled?: boolean;
+        policyBudget?: {
+            used?: number;
+            max?: number;
+        };
+        /**
+         * Pending Forward/CCTP (exfiltrating) creates + replaces vs the shared cap
+         */
+        exfiltratingPending?: {
+            count?: number;
+            max?: number;
+        };
+        rails?: Array<{
+            chainId?: number;
+            railsAddress?: string;
+            enabled?: boolean;
+            modules?: Array<{
+                address?: string;
+                moduleType?: string;
+                tier?: string;
+                /**
+                 * The exact actionType prepare expects for this module
+                 */
+                actionType?: string;
+                fieldSpec?: Array<{
+                    name?: string;
+                    kind?: 'address' | 'uint' | 'bytes32' | 'bytes' | 'caip2' | 'atumAccount' | 'caip19';
+                    immutableInReplace?: boolean;
+                    isDestination?: boolean;
+                    /**
+                     * An amount of the preset's own token: smallest units on the wire; display/enter with the token decimals
+                     */
+                    unit?: 'tokenAmount';
+                    /**
+                     * The form fills this field from the rails minimum amount per action unless overridden
+                     */
+                    defaultsToRailsMinimum?: boolean;
+                }>;
+                /**
+                 * This module's balance of each allowed rails token, in allowedTokens order
+                 */
+                balances?: Array<{
+                    /**
+                     * Lowercased token address (same as allowedTokens[].address)
+                     */
+                    token?: string;
+                    symbol?: unknown;
+                    /**
+                     * On-chain decimals(); null when the read failed — never assumed
+                     */
+                    decimals?: unknown;
+                    /**
+                     * ERC-20 balanceOf as a base-10 smallest-unit string; null when the read failed (never "0" for a failure)
+                     */
+                    balanceRaw?: unknown;
+                    /**
+                     * balanceRaw in token units (exact decimal string, scaled by the on-chain decimals); null unless balanceRaw AND decimals are known
+                     */
+                    balance?: unknown;
+                }>;
+            }>;
+            /**
+             * Enabled platform-wide `railsToken` rows for this rails contract's chain — the ONLY tokens a preset may hold (prepare/submit/approve refuse any other: 400 RAILS_TOKEN_NOT_ALLOWED). Sorted by address. Empty when none are registered or the allowlist read failed (fail closed). balanceRaw/balance = the ROUTER's (railsAddress) balance.
+             */
+            allowedTokens?: Array<{
+                /**
+                 * Lowercased token address
+                 */
+                address?: string;
+                /**
+                 * On-chain symbol(); null when the read failed — never guessed
+                 */
+                symbol?: unknown;
+                /**
+                 * On-chain decimals(); null when the read failed — never assumed
+                 */
+                decimals?: unknown;
+                decimalsSource?: 'onchain' | 'unavailable';
+                /**
+                 * ERC-20 balanceOf as a base-10 smallest-unit string; null when the read failed (never "0" for a failure)
+                 */
+                balanceRaw?: unknown;
+                /**
+                 * balanceRaw in token units (exact decimal string, scaled by the on-chain decimals); null unless balanceRaw AND decimals are known
+                 */
+                balance?: unknown;
+            }>;
+            /**
+             * ISO-8601 time of this rails entry's balance read batch; null when no balance read returned a value
+             */
+            balancesReadAt?: unknown;
+        }>;
+        tokens?: Array<{
+            chainId?: number;
+            railsAddress?: string;
+            token?: string;
+            tokenSymbol?: unknown;
+            /**
+             * On-chain decimals(); null when the read failed — never assumed
+             */
+            tokenDecimals?: unknown;
+            decimalsSource?: 'onchain' | 'unavailable';
+            /**
+             * null = the live getTokenConfig read failed ("unknown", not "off")
+             */
+            liveConfig?: unknown;
+            presets?: Array<{
+                policyId?: string;
+                policyName?: string;
+                chainId?: number;
+                railsAddress?: string;
+                token?: string;
+                tier?: 'contained' | 'exfiltrating';
+                moduleType?: 'dexSwap' | 'cowSwap' | 'forward' | 'cctpBridge' | 'atumBridge';
+                actionType?: string;
+                actionModule?: string;
+                /**
+                 * Smallest-unit base-10 string — never a float
+                 */
+                minBalance?: string;
+                /**
+                 * Token units via on-chain decimals (exact); null when decimals are unknown
+                 */
+                minBalanceDisplay?: unknown;
+                moduleFields?: unknown;
+                moduleParams?: string;
+                presetKey?: string;
+                valid?: boolean;
+                offApplicable?: boolean;
+                invalidReason?: string;
+                isLive?: boolean;
+                pendingEdit?: unknown;
+            }>;
+        }>;
+        /**
+         * The caller's own org's custody wallets, from the server's persisted identities. Each is null for a v1 / non-rails org, when that wallet is not provisioned, or when its identity could not be read (fail soft — display data).
+         */
+        custody?: {
+            railsConfig?: unknown;
+            atumKeeper?: unknown;
+        };
+    };
+};
+
+export type GetBorrowerPaymentRailsResponse = GetBorrowerPaymentRailsResponses[keyof GetBorrowerPaymentRailsResponses];
+
+export type ListBorrowerActivitiesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/onchain/legacy/borrower/activities';
+};
+
+export type ListBorrowerActivitiesErrors = {
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type ListBorrowerActivitiesError = ListBorrowerActivitiesErrors[keyof ListBorrowerActivitiesErrors];
+
+export type ListBorrowerActivitiesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        activities?: Array<unknown>;
+        /**
+         * Pending items borrower members can see and act on: accept | refinance (credit proposals), rails_destination (a proposed new rails preset), rails_preset_replace (a proposed preset replace, metadata.presetReplace), and remove ONLY when metadata.removeTarget === 'rails_preset' (a proposed rails-preset delete). Plain borrow-destination adds/removes, export, role-change and CC-side policy activities are filtered out (admin-panel material); the merged-line `borrow_destination_update` IS returned (metadata.borrowDestinationUpdate); `activities` is limited to the same set. accept/refinance items carry metadata.creditTerms: amount, rates and deadline decoded from the activity's calldata; on refinance `token`/`lender` are LIVE reads (can be null); refinance may add metadata.currentTerms and set_fees metadata.currentFees (live reads, omitted when the read fails; fresh from the node, not cached). Live reads run only for the org's own lines, for at most the first 25 items, within one 4 s deadline; items beyond that come back without them. Refinance `amount` is an INCREASE added to the current deposit (0 = terms-only refinance); rates and fees are basis points (denominator 10000); `deadline` is unix seconds and on refinance replaces the position deadline; `vault`/`vaultLabel` are returned only when the vault is registered AND confirms the lender (vault.creditStrategy() equals the lender), otherwise both are null.
+         */
+        proposals?: Array<{
+            activityId?: string;
+            status?: string;
+            type?: string;
+            kind?: 'add' | 'remove' | 'accept' | 'refinance' | 'set_fees' | 'role-change' | 'send' | 'export' | 'other' | 'rails_destination' | 'rails_preset_replace' | 'rails_preset_add' | 'rails_preset_remove_pair' | 'borrow_destination_update' | 'atum_sign_companion_create' | 'atum_sign_companion_delete';
+            destination?: unknown;
+            /**
+             * Decoded detail: send fields for accept/refinance/send kinds; rails preset fields for rails_destination / rails_preset_replace / rails_preset_add / rails_preset_remove_pair and for a rails-preset remove (removeTarget = rails_preset). Create metadata names the rails contract `contractAddress`; remove/replace/add/remove_pair name it `railsAddress`. accept/refinance carry `creditTerms`, decoded from the calldata of the activity being approved; refinance may carry `currentTerms` and set_fees may carry `currentFees` (live reads, absent when the read fails). Rates and fees are basis points (denominator 10000); amounts are smallest-unit base-10 strings; `deadline` is unix seconds. Rails items carry tokenSymbol/tokenDecimals next to each token.
+             */
+            metadata?: unknown;
+            awaiting?: 'credit-coop' | 'borrower' | 'unknown' | 'cc-root';
+            /**
+             * M-of-N borrower-member consensus progress (topology v2 only); absent for v1
+             */
+            progress?: {
+                borrowerApprovals?: number;
+                borrowerRequired?: number;
+                ccApproved?: boolean;
+                ccRequired?: boolean;
+                /**
+                 * Which SIDE must act next — not a list of members; see awaitingMembers
+                 */
+                awaiting?: 'borrower' | 'credit-coop' | 'none' | 'unknown';
+                /**
+                 * ACTIVE borrower members who have not voted yet ("can still sign", not "must sign"); CC seats excluded. Always present (possibly empty) when progress is present.
+                 */
+                awaitingMembers?: Array<{
+                    subjectRef?: unknown;
+                    providerUserId?: string;
+                    email?: unknown;
+                    /**
+                     * True only on the calling member's own row. OMITTED ENTIRELY (never false) when the caller could not be resolved to a Turnkey user — absence means "unanswerable", which is NOT the same as false ("answered: not you"). A client gating its Sign button on `awaitingMembers.some(m => m.isCaller === true)` must treat absence as unanswerable and fall back, or it will withhold signing from every member. `callerHasStamped` is undefined in the same situation and can be used to corroborate.
+                     */
+                    isCaller?: boolean;
+                }>;
+            };
+            /**
+             * ISO-8601 deadline by which the remaining signatures must land, anchored on the EARLIEST STILL-LIVE vote (v2 only). Turnkey expires individual votes 24h after they are cast, never the activity itself, so re-signing starts a fresh window and moves this forward. `null` means no live votes remain — nothing is counting down and the request is signable; the first signature starts the clock.
+             */
+            expiresAt?: unknown;
+            /**
+             * Turnkey userId of the activity's first voter (initiator proxy). Read from ALL votes, including lapsed ones — who started a request is historical.
+             */
+            initiatorUserId?: string;
+            /**
+             * Which side started the request (the earliest vote, lapsed votes included). Display only.
+             */
+            initiatorSide?: 'borrower' | 'credit-coop' | 'unknown';
+            /**
+             * Whether the calling user holds a STILL-LIVE vote on this activity. False once their own vote has lapsed, so they can re-sign.
+             */
+            callerHasStamped?: boolean;
+            /**
+             * Count of still-live borrower-member approval votes. Lapsed votes are excluded, so this agrees with progress.borrowerApprovals.
+             */
+            stampsCollected?: number;
+            /**
+             * Consensus requirement (member approvals + cc-root if required) for this activity's kind
+             */
+            requiredStamps?: number;
+            /**
+             * Sponsored-send outcome for a COMPLETED ETH_SEND activity. state: pending = Turnkey has not resolved it yet (not a failure); sent = broadcast, txHash present; failed = the gas-station send failed (see revertSummary); unknown = could not be resolved.
+             */
+            send?: {
+                state?: 'pending' | 'sent' | 'failed' | 'unknown';
+                /**
+                 * Opaque Turnkey id — NOT a transaction hash
+                 */
+                sendTransactionStatusId?: unknown;
+                txHash?: unknown;
+                txError?: unknown;
+                revertSummary?: unknown;
+                revertChain?: Array<{
+                    address?: unknown;
+                    errorType?: unknown;
+                    message?: unknown;
+                    selector?: unknown;
+                }>;
+                txStatus?: unknown;
+                checkedAt?: string;
+            };
+            /**
+             * ISO-8601 time the send was broadcast — the activity's COMPLETION time (`updatedAt`), i.e. when the final vote landed. NOT its creation time, which under consensus is when the first member initiated and can precede the broadcast by days. Populated on recentSends entries only; null when unreadable. Distinct from send.checkedAt (last poll time).
+             */
+            broadcastAt?: unknown;
+        }>;
+        /**
+         * COMPLETED ETH_SEND activities for this line, newest first, restricted to accept|refinance|setFees|revokeConsent function calls (`BORROWER_HISTORY_FUNCTIONS`); a completed fee change appears as kind `set_fees` carrying `originationFee`/`swapFee`/`servicingFee`. Each with its resolved `send` outcome and `broadcastAt`. NO time window — this is full history, not "recent", despite the field name. Bounded only by the underlying walk of at most 5 pages x 100 completed activities (`fetchCompletedLineSends`), so a very long history can be truncated at the oldest end. Read-only — NOT actionable; act on `proposals`. accept/refinance items carry calldata-only `creditTerms` (no live reads).
+         */
+        recentSends?: Array<{
+            activityId?: string;
+            status?: string;
+            type?: string;
+            kind?: 'add' | 'remove' | 'accept' | 'refinance' | 'set_fees' | 'role-change' | 'send' | 'export' | 'other' | 'rails_destination' | 'rails_preset_replace' | 'rails_preset_add' | 'rails_preset_remove_pair' | 'borrow_destination_update' | 'atum_sign_companion_create' | 'atum_sign_companion_delete';
+            destination?: unknown;
+            /**
+             * Decoded detail: send fields for accept/refinance/send kinds; rails preset fields for rails_destination / rails_preset_replace / rails_preset_add / rails_preset_remove_pair and for a rails-preset remove (removeTarget = rails_preset). Create metadata names the rails contract `contractAddress`; remove/replace/add/remove_pair name it `railsAddress`. accept/refinance carry `creditTerms`, decoded from the calldata of the activity being approved; refinance may carry `currentTerms` and set_fees may carry `currentFees` (live reads, absent when the read fails). Rates and fees are basis points (denominator 10000); amounts are smallest-unit base-10 strings; `deadline` is unix seconds. Rails items carry tokenSymbol/tokenDecimals next to each token.
+             */
+            metadata?: unknown;
+            awaiting?: 'credit-coop' | 'borrower' | 'unknown' | 'cc-root';
+            /**
+             * M-of-N borrower-member consensus progress (topology v2 only); absent for v1
+             */
+            progress?: {
+                borrowerApprovals?: number;
+                borrowerRequired?: number;
+                ccApproved?: boolean;
+                ccRequired?: boolean;
+                /**
+                 * Which SIDE must act next — not a list of members; see awaitingMembers
+                 */
+                awaiting?: 'borrower' | 'credit-coop' | 'none' | 'unknown';
+                /**
+                 * ACTIVE borrower members who have not voted yet ("can still sign", not "must sign"); CC seats excluded. Always present (possibly empty) when progress is present.
+                 */
+                awaitingMembers?: Array<{
+                    subjectRef?: unknown;
+                    providerUserId?: string;
+                    email?: unknown;
+                    /**
+                     * True only on the calling member's own row. OMITTED ENTIRELY (never false) when the caller could not be resolved to a Turnkey user — absence means "unanswerable", which is NOT the same as false ("answered: not you"). A client gating its Sign button on `awaitingMembers.some(m => m.isCaller === true)` must treat absence as unanswerable and fall back, or it will withhold signing from every member. `callerHasStamped` is undefined in the same situation and can be used to corroborate.
+                     */
+                    isCaller?: boolean;
+                }>;
+            };
+            /**
+             * ISO-8601 deadline by which the remaining signatures must land, anchored on the EARLIEST STILL-LIVE vote (v2 only). Turnkey expires individual votes 24h after they are cast, never the activity itself, so re-signing starts a fresh window and moves this forward. `null` means no live votes remain — nothing is counting down and the request is signable; the first signature starts the clock.
+             */
+            expiresAt?: unknown;
+            /**
+             * Turnkey userId of the activity's first voter (initiator proxy). Read from ALL votes, including lapsed ones — who started a request is historical.
+             */
+            initiatorUserId?: string;
+            /**
+             * Which side started the request (the earliest vote, lapsed votes included). Display only.
+             */
+            initiatorSide?: 'borrower' | 'credit-coop' | 'unknown';
+            /**
+             * Whether the calling user holds a STILL-LIVE vote on this activity. False once their own vote has lapsed, so they can re-sign.
+             */
+            callerHasStamped?: boolean;
+            /**
+             * Count of still-live borrower-member approval votes. Lapsed votes are excluded, so this agrees with progress.borrowerApprovals.
+             */
+            stampsCollected?: number;
+            /**
+             * Consensus requirement (member approvals + cc-root if required) for this activity's kind
+             */
+            requiredStamps?: number;
+            /**
+             * Sponsored-send outcome for a COMPLETED ETH_SEND activity. state: pending = Turnkey has not resolved it yet (not a failure); sent = broadcast, txHash present; failed = the gas-station send failed (see revertSummary); unknown = could not be resolved.
+             */
+            send?: {
+                state?: 'pending' | 'sent' | 'failed' | 'unknown';
+                /**
+                 * Opaque Turnkey id — NOT a transaction hash
+                 */
+                sendTransactionStatusId?: unknown;
+                txHash?: unknown;
+                txError?: unknown;
+                revertSummary?: unknown;
+                revertChain?: Array<{
+                    address?: unknown;
+                    errorType?: unknown;
+                    message?: unknown;
+                    selector?: unknown;
+                }>;
+                txStatus?: unknown;
+                checkedAt?: string;
+            };
+            /**
+             * ISO-8601 time the send was broadcast — the activity's COMPLETION time (`updatedAt`), i.e. when the final vote landed. NOT its creation time, which under consensus is when the first member initiated and can precede the broadcast by days. Populated on recentSends entries only; null when unreadable. Distinct from send.checkedAt (last poll time).
+             */
+            broadcastAt?: unknown;
+        }>;
+    };
+};
+
+export type ListBorrowerActivitiesResponse = ListBorrowerActivitiesResponses[keyof ListBorrowerActivitiesResponses];
+
+export type ListBorrowerCowswapOrdersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/onchain/legacy/borrower/cowswap-orders';
+};
+
+export type ListBorrowerCowswapOrdersErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type ListBorrowerCowswapOrdersError = ListBorrowerCowswapOrdersErrors[keyof ListBorrowerCowswapOrdersErrors];
+
+export type ListBorrowerCowswapOrdersResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        orders: Array<{
+            orderId: string;
+            chainId: number;
+            networkId: string;
+            cowSwapModuleAddress: string;
+            sellToken: string;
+            /**
+             * Atoms, decimal string — never a float
+             */
+            sellAmount: string;
+            buyToken: string;
+            /**
+             * Atoms, decimal string — never a float
+             */
+            minBuyAmount: string;
+            /**
+             * Unix seconds
+             */
+            validTo: number;
+            status: string;
+        }>;
+    };
+};
+
+export type ListBorrowerCowswapOrdersResponse = ListBorrowerCowswapOrdersResponses[keyof ListBorrowerCowswapOrdersResponses];
+
+export type BorrowerCowswapCancelPrepareData = {
+    body: {
+        /**
+         * CAIP-2 network id (e.g. eip155:8453)
+         */
+        networkId: string;
+        /**
+         * The registered cowSwap module holding the order
+         */
+        cowSwapModuleAddress: string;
+        /**
+         * The 32-byte CoW order id to cancel
+         */
+        orderId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/cowswap-cancel-prepare';
+};
+
+export type BorrowerCowswapCancelPrepareErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type BorrowerCowswapCancelPrepareError = BorrowerCowswapCancelPrepareErrors[keyof BorrowerCowswapCancelPrepareErrors];
+
+export type BorrowerCowswapCancelPrepareResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        subOrgId: string;
+        activityType: string;
+        /**
+         * This organization's rails-config wallet address
+         */
+        from: string;
+        /**
+         * The CowSwap module address
+         */
+        to: string;
+        data: string;
+        value: string;
+        networkId: string;
+        chainId: number;
+        orderId: string;
+    };
+};
+
+export type BorrowerCowswapCancelPrepareResponse = BorrowerCowswapCancelPrepareResponses[keyof BorrowerCowswapCancelPrepareResponses];
+
+export type BorrowerCowswapCancelSubmitData = {
+    body: {
+        /**
+         * CAIP-2 network id (e.g. eip155:8453) — must match what prepare returned
+         */
+        networkId: string;
+        cowSwapModuleAddress: string;
+        orderId: string;
+        /**
+         * The borrower's passkey-stamped ETH_SEND_TRANSACTION, from /cowswap-cancel-prepare's calldata.
+         */
+        signedRequest: {
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+        };
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/borrower/cowswap-cancel-submit';
+};
+
+export type BorrowerCowswapCancelSubmitErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type BorrowerCowswapCancelSubmitError = BorrowerCowswapCancelSubmitErrors[keyof BorrowerCowswapCancelSubmitErrors];
+
+export type BorrowerCowswapCancelSubmitResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        activityId: string;
+        status: string;
+        /**
+         * Sponsored-send outcome for a COMPLETED ETH_SEND activity. state: pending = Turnkey has not resolved it yet (not a failure); sent = broadcast, txHash present; failed = the gas-station send failed (see revertSummary); unknown = could not be resolved.
+         */
+        send?: {
+            state?: 'pending' | 'sent' | 'failed' | 'unknown';
+            /**
+             * Opaque Turnkey id — NOT a transaction hash
+             */
+            sendTransactionStatusId?: unknown;
+            txHash?: unknown;
+            txError?: unknown;
+            revertSummary?: unknown;
+            revertChain?: Array<{
+                address?: unknown;
+                errorType?: unknown;
+                message?: unknown;
+                selector?: unknown;
+            }>;
+            txStatus?: unknown;
+            checkedAt?: string;
+        };
+    };
+};
+
+export type BorrowerCowswapCancelSubmitResponse = BorrowerCowswapCancelSubmitResponses[keyof BorrowerCowswapCancelSubmitResponses];
+
+export type GetBorrowerSendData = {
+    body?: never;
+    path?: never;
+    query: {
+        sendId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/onchain/legacy/borrower/send';
+};
+
+export type GetBorrowerSendErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+};
+
+export type GetBorrowerSendError = GetBorrowerSendErrors[keyof GetBorrowerSendErrors];
+
+export type GetBorrowerSendResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        id: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        chainId?: number | null;
+        networkId?: string | null;
+        to?: string | null;
+        verb?: string | null;
+        runId?: string | null;
+        step?: number | null;
+        transactionHash?: string | null;
+        activityId?: string | null;
+        preflightRevert?: {
+            [key: string]: unknown;
+        } | null;
+        errorClass?: string | null;
+        reason?: string | null;
+        createdAt: string;
+        updatedAt: string;
+    };
+};
+
+export type GetBorrowerSendResponse = GetBorrowerSendResponses[keyof GetBorrowerSendResponses];
+
+export type OpsVerbClaimRevenueData = {
+    body: {
+        /**
+         * The V1 Spigot to claim through
+         */
+        spigotAddress: string;
+        /**
+         * The revenue-generating contract to claim from
+         */
+        revenueContract: string;
+        /**
+         * The revenue token being claimed
+         */
+        token: string;
+        /**
+         * Encoded calldata of the claim function to call on revenueContract; defaults to "0x"
+         */
+        data?: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/claim-revenue';
+};
+
+export type OpsVerbClaimRevenueErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbClaimRevenueError = OpsVerbClaimRevenueErrors[keyof OpsVerbClaimRevenueErrors];
+
+export type OpsVerbClaimRevenueResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbClaimRevenueResponse = OpsVerbClaimRevenueResponses[keyof OpsVerbClaimRevenueResponses];
+
+export type OpsVerbPullTokensData = {
+    body: {
+        /**
+         * The V2 Spigot to claim through
+         */
+        spigotAddress: string;
+        /**
+         * The borrower contract to pull revenue from
+         */
+        borrowerContract: string;
+        /**
+         * The revenue token being claimed
+         */
+        token: string;
+        /**
+         * Encoded calldata of the claim function to call on borrowerContract; defaults to "0x"
+         */
+        data?: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/pull-tokens';
+};
+
+export type OpsVerbPullTokensErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbPullTokensError = OpsVerbPullTokensErrors[keyof OpsVerbPullTokensErrors];
+
+export type OpsVerbPullTokensResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbPullTokensResponse = OpsVerbPullTokensResponses[keyof OpsVerbPullTokensResponses];
+
+export type OpsVerbClaimAndRepayData = {
+    body: {
+        /**
+         * The SecuredLine to repay from its already-claimed spigot revenue
+         */
+        lineAddress: string;
+        /**
+         * The claimed revenue token to repay with (swapped via zeroExTradeData if it is not the credit token)
+         */
+        claimToken: string;
+        /**
+         * 0x swap calldata passed to claimAndRepay; defaults to "0x" (no swap)
+         */
+        zeroExTradeData?: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/claim-and-repay';
+};
+
+export type OpsVerbClaimAndRepayErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbClaimAndRepayError = OpsVerbClaimAndRepayErrors[keyof OpsVerbClaimAndRepayErrors];
+
+export type OpsVerbClaimAndRepayResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbClaimAndRepayResponse = OpsVerbClaimAndRepayResponses[keyof OpsVerbClaimAndRepayResponses];
+
+export type OpsVerbForwardData = {
+    body: {
+        /**
+         * The PaymentRails router with a configured FORWARD action
+         */
+        paymentRailsAddress: string;
+        token: string;
+        /**
+         * Amount in the token's SMALLEST unit as a plain integer string — NOT adjusted for decimals (e.g. 100000000 = 100 tokens on a 6-decimal token). Or the literal "balance" to forward the router's whole current balance of `token`, read on-chain when the action runs.
+         */
+        amount: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/forward';
+};
+
+export type OpsVerbForwardErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbForwardError = OpsVerbForwardErrors[keyof OpsVerbForwardErrors];
+
+export type OpsVerbForwardResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbForwardResponse = OpsVerbForwardResponses[keyof OpsVerbForwardResponses];
+
+export type OpsVerbBridgeData = {
+    body: {
+        /**
+         * The PaymentRails router with a configured CCTP BRIDGE action
+         */
+        paymentRailsAddress: string;
+        token: string;
+        /**
+         * Amount in the token's SMALLEST unit as a plain integer string — NOT adjusted for decimals (e.g. 100000000 = 100 tokens on a 6-decimal token).
+         */
+        amount: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/bridge';
+};
+
+export type OpsVerbBridgeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbBridgeError = OpsVerbBridgeErrors[keyof OpsVerbBridgeErrors];
+
+export type OpsVerbBridgeResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbBridgeResponse = OpsVerbBridgeResponses[keyof OpsVerbBridgeResponses];
+
+export type OpsVerbHealthcheckData = {
+    body: {
+        /**
+         * The SecuredLine to refresh
+         */
+        lineAddress: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/healthcheck';
+};
+
+export type OpsVerbHealthcheckErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbHealthcheckError = OpsVerbHealthcheckErrors[keyof OpsVerbHealthcheckErrors];
+
+export type OpsVerbHealthcheckResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbHealthcheckResponse = OpsVerbHealthcheckResponses[keyof OpsVerbHealthcheckResponses];
+
+export type OpsVerbAccrueFeesData = {
+    body: {
+        /**
+         * The v2 LendingVault's CreditStrategy whose fees to accrue (accrueFees() lives on the strategy, not the vault)
+         */
+        strategyAddress: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/accrue-fees';
+};
+
+export type OpsVerbAccrueFeesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbAccrueFeesError = OpsVerbAccrueFeesErrors[keyof OpsVerbAccrueFeesErrors];
+
+export type OpsVerbAccrueFeesResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbAccrueFeesResponse = OpsVerbAccrueFeesResponses[keyof OpsVerbAccrueFeesResponses];
+
+export type OpsVerbLiquidationArmData = {
+    body: {
+        /**
+         * The VerisAdminWrapper to arm
+         */
+        wrapperAddress: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/liquidation/arm';
+};
+
+export type OpsVerbLiquidationArmErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbLiquidationArmError = OpsVerbLiquidationArmErrors[keyof OpsVerbLiquidationArmErrors];
+
+export type OpsVerbLiquidationArmResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbLiquidationArmResponse = OpsVerbLiquidationArmResponses[keyof OpsVerbLiquidationArmResponses];
+
+export type OpsVerbLiquidationExecuteData = {
+    /**
+     * Delayed liquidation — the wrapper enforces DELAY independently and reverts on early-execute.
+     */
+    body: {
+        /**
+         * The VerisAdminWrapper to call
+         */
+        wrapperAddress: string;
+        /**
+         * The Escrow wrapperAddress administers — verified on-chain via wrapper.escrow(); amount is read live from its getCollateralData(token)
+         */
+        escrowAddress: string;
+        /**
+         * The collateral token being liquidated; must be enabled collateral on escrowAddress
+         */
+        token: string;
+        /**
+         * Destination of the liquidated collateral — MUST match the configured Credit Coop liquidation recipient for this network (CAT-2); any other value is refused.
+         */
+        recipient: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/liquidation/execute';
+};
+
+export type OpsVerbLiquidationExecuteErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbLiquidationExecuteError = OpsVerbLiquidationExecuteErrors[keyof OpsVerbLiquidationExecuteErrors];
+
+export type OpsVerbLiquidationExecuteResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbLiquidationExecuteResponse = OpsVerbLiquidationExecuteResponses[keyof OpsVerbLiquidationExecuteResponses];
+
+export type OpsVerbLiquidationEmergencyData = {
+    /**
+     * Bypasses the DELAY. Only succeeds when the underlying collateral source reports defaulted() == true.
+     */
+    body: {
+        /**
+         * The VerisAdminWrapper to call
+         */
+        wrapperAddress: string;
+        /**
+         * The Escrow wrapperAddress administers — verified on-chain via wrapper.escrow(); amount is read live from its getCollateralData(token)
+         */
+        escrowAddress: string;
+        /**
+         * The collateral token being liquidated; must be enabled collateral on escrowAddress
+         */
+        token: string;
+        /**
+         * Destination of the liquidated collateral — MUST match the configured Credit Coop liquidation recipient for this network (CAT-2); any other value is refused.
+         */
+        recipient: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/liquidation/emergency';
+};
+
+export type OpsVerbLiquidationEmergencyErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbLiquidationEmergencyError = OpsVerbLiquidationEmergencyErrors[keyof OpsVerbLiquidationEmergencyErrors];
+
+export type OpsVerbLiquidationEmergencyResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbLiquidationEmergencyResponse = OpsVerbLiquidationEmergencyResponses[keyof OpsVerbLiquidationEmergencyResponses];
+
+export type OpsVerbCctpReceiveData = {
+    body: {
+        /**
+         * Iris's finalized message bytes for this burn — the attested one, never locally reconstructed
+         */
+        message: string;
+        /**
+         * Iris's attestation bytes for `message`
+         */
+        attestation: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/cctp/receive';
+};
+
+export type OpsVerbCctpReceiveErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbCctpReceiveError = OpsVerbCctpReceiveErrors[keyof OpsVerbCctpReceiveErrors];
+
+export type OpsVerbCctpReceiveResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbCctpReceiveResponse = OpsVerbCctpReceiveResponses[keyof OpsVerbCctpReceiveResponses];
+
+export type OpsVerbSolanaBridgeData = {
+    /**
+     * CCTP V2 Solana -> EVM bridge burn. The on-chain "bridge" instruction takes NO amount parameter — its only argument is max_bridge_fee. Every firing burns up to the program's max_bridge_amount of the bridge module's vault ATA (in practice the entire balance); the destination domain, mint recipient, and (optional) destination caller are read from the bridge program's on-chain config — nothing here decides where the funds go.
+     */
+    body: {
+        /**
+         * The CCTP bridge PROGRAM (base58) — must be a registered paymentRails address for organizationId, with an uploaded IDL declaring a "bridge" instruction. Every other account (config PDA, vault ATA, CCTP PDAs, denylist account) is derived from this program id and the on-chain config's destination domain; the operator supplies none of them.
+         */
+        programId: string;
+        /**
+         * u64 decimal string, USDC smallest units (6 decimals) — a ceiling on the relay fee ONLY. There is no amount field: this call burns up to the program's max_bridge_amount, in practice the entire balance, regardless of this value.
+         */
+        maxBridgeFee: string;
+        /**
+         * CAIP-2 Solana network id
+         */
+        networkId: 'solana:mainnet-beta' | 'solana:devnet';
+        /**
+         * CC's own Turnkey-held Solana pubkey (base58) — becomes both fee payer and bridge_authority. Enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+        /**
+         * The SERVICER WALLET: CC's own EVM address that will call MessageTransmitterV2.receiveMessage on the destination chain to mint this burn. REQUIRED for a Solana-source bridge — the Solana signer (`executorAddress`) cannot sign on EVM, and this burn has no other EVM address anywhere. Operators PICK this from the parent-org Turnkey wallet dropdown (admin-app EntityFirstAuthor.vue), never type it. Replaces the legacy `automation_configs.relayer_wallet` select (assertRelayerWalletForSolana, retired 2026-09-08). Must equal the program's `destination_caller` when that is set.
+         */
+        mintExecutorAddress: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/solana/bridge';
+};
+
+export type OpsVerbSolanaBridgeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbSolanaBridgeError = OpsVerbSolanaBridgeErrors[keyof OpsVerbSolanaBridgeErrors];
+
+export type OpsVerbSolanaBridgeResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbSolanaBridgeResponse = OpsVerbSolanaBridgeResponses[keyof OpsVerbSolanaBridgeResponses];
+
+export type OpsVerbSolanaCctpReclaimEventAccountData = {
+    /**
+     * CCTP V2 Solana rent reclaim: closes a message_sent_event_data account via MessageTransmitterV2.reclaim_event_account, returning its rent to the Bridge Authority. Dispatched only by the cctp_rent_reclaim keeper — never called directly by an operator.
+     */
+    body: {
+        /**
+         * The message_sent_event_data account to close (base58).
+         */
+        eventAccountAddress: string;
+        /**
+         * The Bridge Authority's base58 pubkey — must equal the account's recorded rent_payer. Sole required signer (payee) and fee payer.
+         */
+        rentPayer: string;
+        /**
+         * Iris's attestation bytes for `message`, borrowed verbatim from the parent CCTP burn's finalize result.
+         */
+        attestation: string;
+        /**
+         * Iris's finalized message bytes for this burn, borrowed verbatim from the parent CCTP burn's finalize result.
+         */
+        message: string;
+        /**
+         * CAIP-2 Solana network id
+         */
+        networkId: 'solana:mainnet-beta' | 'solana:devnet';
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/solana/cctp-reclaim-event-account';
+};
+
+export type OpsVerbSolanaCctpReclaimEventAccountErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbSolanaCctpReclaimEventAccountError = OpsVerbSolanaCctpReclaimEventAccountErrors[keyof OpsVerbSolanaCctpReclaimEventAccountErrors];
+
+export type OpsVerbSolanaCctpReclaimEventAccountResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbSolanaCctpReclaimEventAccountResponse = OpsVerbSolanaCctpReclaimEventAccountResponses[keyof OpsVerbSolanaCctpReclaimEventAccountResponses];
+
+export type OpsVerbCowswapExecuteData = {
+    body: {
+        /**
+         * The PaymentRails router with a configured COWSWAP action
+         */
+        paymentRailsAddress: string;
+        token: string;
+        /**
+         * Amount in the token's SMALLEST unit as a plain integer string — NOT adjusted for decimals (e.g. 100000000 = 100 tokens on a 6-decimal token).
+         */
+        amount: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/cowswap/execute';
+};
+
+export type OpsVerbCowswapExecuteErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbCowswapExecuteError = OpsVerbCowswapExecuteErrors[keyof OpsVerbCowswapExecuteErrors];
+
+export type OpsVerbCowswapExecuteResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbCowswapExecuteResponse = OpsVerbCowswapExecuteResponses[keyof OpsVerbCowswapExecuteResponses];
+
+export type OpsVerbCowswapCancelData = {
+    body: {
+        /**
+         * The CowSwapModule instance holding the order to cancel
+         */
+        cowSwapModuleAddress: string;
+        /**
+         * The 32-byte CoW order id to cancel (from the OrderCreated event).
+         */
+        orderId: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * The borrower organization this call acts on. The signer is this organization's dedicated rails-config sub-org account, never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/cowswap/cancel';
+};
+
+export type OpsVerbCowswapCancelErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbCowswapCancelError = OpsVerbCowswapCancelErrors[keyof OpsVerbCowswapCancelErrors];
+
+export type OpsVerbCowswapCancelResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbCowswapCancelResponse = OpsVerbCowswapCancelResponses[keyof OpsVerbCowswapCancelResponses];
+
+export type OpsVerbRailsApplyPresetData = {
+    body: {
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * The registered PaymentRails router this preset targets
+         */
+        paymentRailsAddress: string;
+        /**
+         * The Turnkey policyId of one live, approved rails preset for this rails/chain — see GET /admin/api/payment-rails/:organizationId/presets.
+         */
+        presetPolicyId: string;
+        /**
+         * Selects one pair out of a multi-pair preset policy (see the presets endpoint's `presetKey`). Required when presetPolicyId names a policy holding more than one pair.
+         */
+        presetKey?: string;
+        /**
+         * 'on' replays the preset's approved setting (requires the preset to be fully valid); 'off' replays its server-derived instant-off twin (structural checks only — never blocked by a content failure). No default: a caller must say which.
+         */
+        variant: 'on' | 'off';
+        /**
+         * The borrower organization this call acts on. The signer is this organization's dedicated rails-config sub-org account, never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/rails/apply-preset';
+};
+
+export type OpsVerbRailsApplyPresetErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbRailsApplyPresetError = OpsVerbRailsApplyPresetErrors[keyof OpsVerbRailsApplyPresetErrors];
+
+export type OpsVerbRailsApplyPresetResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbRailsApplyPresetResponse = OpsVerbRailsApplyPresetResponses[keyof OpsVerbRailsApplyPresetResponses];
+
+export type OpsVerbRailsAcceptOwnershipData = {
+    body: {
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * The registered PaymentRails router this rails-config account is accepting ownership of. PaymentRails only. A per-borrower CowSwapModule is deployed already owned by this org's rails-config (Mo 2026-09-25) and is never accepted here. Refused unless the PaymentRails SCI + acceptOwnership policy are live (run the PaymentRails step on the sub-org's Migrations tab), the contract's pendingOwner is this org's rails-config account, and no acceptOwnership send is in flight.
+         */
+        target: string;
+        /**
+         * The borrower organization this call acts on. The signer is this organization's dedicated rails-config sub-org account, never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/rails/accept-ownership';
+};
+
+export type OpsVerbRailsAcceptOwnershipErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbRailsAcceptOwnershipError = OpsVerbRailsAcceptOwnershipErrors[keyof OpsVerbRailsAcceptOwnershipErrors];
+
+export type OpsVerbRailsAcceptOwnershipResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbRailsAcceptOwnershipResponse = OpsVerbRailsAcceptOwnershipResponses[keyof OpsVerbRailsAcceptOwnershipResponses];
+
+export type OpsVerbRailsSweepNativeData = {
+    body: {
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * The registered PaymentRails router to sweep. Sweeps its WHOLE native balance to the recipient pinned on its registered row. Refused unless the factory supports sweepNative, the PaymentRails SCI v2 + sweep policy are live (Migrations tab), and the native balance is non-zero.
+         */
+        target: string;
+        /**
+         * The borrower organization this call acts on. The signer is this organization's dedicated rails-config sub-org account, never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/rails/sweep-native';
+};
+
+export type OpsVerbRailsSweepNativeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbRailsSweepNativeError = OpsVerbRailsSweepNativeErrors[keyof OpsVerbRailsSweepNativeErrors];
+
+export type OpsVerbRailsSweepNativeResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbRailsSweepNativeResponse = OpsVerbRailsSweepNativeResponses[keyof OpsVerbRailsSweepNativeResponses];
+
+export type OpsVerbAtumExecuteData = {
+    body: {
+        /**
+         * The PaymentRails router with a configured ATUM_PAYMENT action
+         */
+        paymentRailsAddress: string;
+        token: string;
+        /**
+         * Amount in the token's SMALLEST unit as a plain integer string — NOT adjusted for decimals (e.g. 100000000 = 100 tokens on a 6-decimal token). Or the literal "balance" to send the router's whole current balance of `token` to the Atum module, read on-chain when the action runs.
+         */
+        amount: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * CC's own onchain-executor EVM address to sign/send from — enforced by Turnkey policy, not by this API.
+         */
+        executorAddress: string;
+        /**
+         * The borrower organization this call acts on (for the send ledger); the signer is always CC's own parent-org key, never this organization's.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/atum/execute';
+};
+
+export type OpsVerbAtumExecuteErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbAtumExecuteError = OpsVerbAtumExecuteErrors[keyof OpsVerbAtumExecuteErrors];
+
+export type OpsVerbAtumExecuteResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbAtumExecuteResponse = OpsVerbAtumExecuteResponses[keyof OpsVerbAtumExecuteResponses];
+
+export type OpsVerbAtumSyncAllowanceData = {
+    body: {
+        /**
+         * The registered AtumModule to refresh the Permit2 allowance on
+         */
+        moduleAddress: string;
+        /**
+         * The token whose Permit2 allowance the module re-approves
+         */
+        token: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * The borrower organization this call acts on. The signer is this organization's dedicated atum-keeper sub-org account, never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/atum/sync-allowance';
+};
+
+export type OpsVerbAtumSyncAllowanceErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbAtumSyncAllowanceError = OpsVerbAtumSyncAllowanceErrors[keyof OpsVerbAtumSyncAllowanceErrors];
+
+export type OpsVerbAtumSyncAllowanceResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbAtumSyncAllowanceResponse = OpsVerbAtumSyncAllowanceResponses[keyof OpsVerbAtumSyncAllowanceResponses];
+
+export type OpsVerbAtumInvalidateDigestData = {
+    body: {
+        /**
+         * The registered AtumModule holding the permit digests
+         */
+        moduleAddress: string;
+        /**
+         * 1 to 50 32-byte Permit2 digests to invalidate (one uses invalidateDigest, more use invalidateDigests).
+         */
+        digests: Array<string>;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * "keeper" signs as the organization's atum-keeper account; "owner" signs as its rails-config (module owner) account. Both are ops-signer alone.
+         */
+        signer: 'keeper' | 'owner';
+        /**
+         * The borrower organization this call acts on. The signer is this organization's own sub-org account (atum-keeper or rails-config), never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/atum/invalidate-digest';
+};
+
+export type OpsVerbAtumInvalidateDigestErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbAtumInvalidateDigestError = OpsVerbAtumInvalidateDigestErrors[keyof OpsVerbAtumInvalidateDigestErrors];
+
+export type OpsVerbAtumInvalidateDigestResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbAtumInvalidateDigestResponse = OpsVerbAtumInvalidateDigestResponses[keyof OpsVerbAtumInvalidateDigestResponses];
+
+export type OpsVerbAtumPauseData = {
+    body: {
+        /**
+         * The registered AtumModule to pause (halts keeper activity; ops signer alone)
+         */
+        moduleAddress: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * The borrower organization this call acts on. The signer is this organization's dedicated rails-config (module owner) sub-org account, never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/atum/pause';
+};
+
+export type OpsVerbAtumPauseErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbAtumPauseError = OpsVerbAtumPauseErrors[keyof OpsVerbAtumPauseErrors];
+
+export type OpsVerbAtumPauseResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbAtumPauseResponse = OpsVerbAtumPauseResponses[keyof OpsVerbAtumPauseResponses];
+
+export type OpsVerbAtumUnpauseData = {
+    body: {
+        /**
+         * The registered AtumModule to unpause (parks for one CC seat with WebAuthn)
+         */
+        moduleAddress: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * The borrower organization this call acts on. The signer is this organization's dedicated rails-config (module owner) sub-org account, never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/atum/unpause';
+};
+
+export type OpsVerbAtumUnpauseErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbAtumUnpauseError = OpsVerbAtumUnpauseErrors[keyof OpsVerbAtumUnpauseErrors];
+
+export type OpsVerbAtumUnpauseResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbAtumUnpauseResponse = OpsVerbAtumUnpauseResponses[keyof OpsVerbAtumUnpauseResponses];
+
+export type OpsVerbAtumReturnTokenBalanceData = {
+    body: {
+        /**
+         * The registered, PAUSED AtumModule to recover tokens from
+         */
+        moduleAddress: string;
+        /**
+         * 1 to 20 token addresses; each token's whole module balance returns to the PaymentRails router (one uses returnTokenBalance, more use returnTokenBalances).
+         */
+        tokens: Array<string>;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * The borrower organization this call acts on. The signer is this organization's dedicated rails-config (module owner) sub-org account, never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/atum/return-token-balance';
+};
+
+export type OpsVerbAtumReturnTokenBalanceErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbAtumReturnTokenBalanceError = OpsVerbAtumReturnTokenBalanceErrors[keyof OpsVerbAtumReturnTokenBalanceErrors];
+
+export type OpsVerbAtumReturnTokenBalanceResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbAtumReturnTokenBalanceResponse = OpsVerbAtumReturnTokenBalanceResponses[keyof OpsVerbAtumReturnTokenBalanceResponses];
+
+export type OpsVerbBorrowData = {
+    body: {
+        /**
+         * Credit position id on the selected line
+         */
+        lineOfCreditId: string;
+        /**
+         * Amount in the token's SMALLEST unit as a plain integer string — NOT adjusted for decimals (e.g. 100000000 = 100 tokens on a 6-decimal token). Or the name of a borrow-amount function, whose computed figure is clamped to what is currently drawable.
+         */
+        amount: string;
+        /**
+         * Destination address (must be on the live allowlist)
+         */
+        to: string;
+        /**
+         * Required — an ops caller has no default line
+         */
+        lineAddress: string;
+        /**
+         * CAIP-2 network id, e.g. "eip155:8453"
+         */
+        networkId: string;
+        /**
+         * The borrower organization this call acts on. The signer is this organization's own borrower-session key, never CC's onchain-executor.
+         */
+        organizationId?: string;
+    };
+    headers?: {
+        'idempotency-key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/onchain/legacy/ops/borrow';
+};
+
+export type OpsVerbBorrowErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    404: ErrorResponse;
+    /**
+     * Default Response
+     */
+    409: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type OpsVerbBorrowError = OpsVerbBorrowErrors[keyof OpsVerbBorrowErrors];
+
+export type OpsVerbBorrowResponses = {
+    /**
+     * Default Response
+     */
+    202: {
+        sendId: string;
+        status: 'requested' | 'submitted' | 'awaiting_consensus' | 'confirmed' | 'failed' | 'unknown';
+        transactionHash?: string;
+        activityId?: string;
+        /**
+         * Why the send failed. Present when status is failed or unknown.
+         */
+        errorClass?: 'policy_denied' | 'sponsorship_unavailable' | 'preflight_revert' | 'broadcast_failed' | 'timeout' | 'execution_blocked' | 'action_failed' | 'unknown';
+    };
+};
+
+export type OpsVerbBorrowResponse = OpsVerbBorrowResponses[keyof OpsVerbBorrowResponses];
+
+export type GetBorrowerWalletData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/wallets/legacy/borrower/wallet';
+};
+
+export type GetBorrowerWalletErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetBorrowerWalletError = GetBorrowerWalletErrors[keyof GetBorrowerWalletErrors];
+
+export type GetBorrowerWalletResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        organizationId?: string;
+        subOrgId?: string;
+        walletAddress?: unknown;
+        status?: string;
+        exportPolicy?: string;
+        /**
+         * Provisioned WebAuthn credential id to pin in allowCredentials when stamping passkey activities
+         */
+        credentialId?: unknown;
+        /**
+         * Every WebAuthn credential id for the caller's member user — pin allowCredentials to this full set so any of the member's devices can stamp. `credentialId` is credentialIds[0], kept for backward compatibility.
+         */
+        credentialIds?: Array<string>;
+        /**
+         * Turnkey walletId; gates + feeds the passkey export stamp
+         */
+        walletId?: unknown;
+        /**
+         * 1 = single-borrower-identity (legacy); 2 = multi-line/multi-member (see GET .../lines, .../enrollments)
+         */
+        topologyVersion?: number;
+    };
+};
+
+export type GetBorrowerWalletResponse = GetBorrowerWalletResponses[keyof GetBorrowerWalletResponses];
+
+export type ListBorrowerLinesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/wallets/legacy/borrower/lines';
+};
+
+export type ListBorrowerLinesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type ListBorrowerLinesError = ListBorrowerLinesErrors[keyof ListBorrowerLinesErrors];
+
+export type ListBorrowerLinesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        lines?: Array<{
+            subOrgId?: string;
+            walletAddress?: string;
+            lineAddress?: string;
+            chainId?: number;
+            custodyMode?: string;
+        }>;
+    };
+};
+
+export type ListBorrowerLinesResponse = ListBorrowerLinesResponses[keyof ListBorrowerLinesResponses];
+
+export type GetBorrowerEnrollmentData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/wallets/legacy/borrower/enrollment';
+};
+
+export type GetBorrowerEnrollmentErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type GetBorrowerEnrollmentError = GetBorrowerEnrollmentErrors[keyof GetBorrowerEnrollmentErrors];
+
+export type ListBorrowerOwnEnrollmentDevicesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/wallets/legacy/borrower/enrollment/devices';
+};
+
+export type ListBorrowerOwnEnrollmentDevicesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type ListBorrowerOwnEnrollmentDevicesError = ListBorrowerOwnEnrollmentDevicesErrors[keyof ListBorrowerOwnEnrollmentDevicesErrors];
+
+export type ListBorrowerOwnEnrollmentDevicesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        enrollments?: Array<{
+            id?: string;
+            status?: string;
+            createdAt?: string;
+            updatedAt?: string;
+            consumedAt?: unknown;
+            credentialFingerprint?: string;
+            /**
+             * Borrower-supplied device nickname; null on legacy rows
+             */
+            displayName?: unknown;
+            /**
+             * WebAuthn transport enums (display hint only); null on legacy rows
+             */
+            transports?: unknown;
+            /**
+             * Set when a borrower-filed removal request is open on this device; null otherwise
+             */
+            revokeRequestedAt?: unknown;
+            /**
+             * The requesting member's own Clerk id (always the caller's own id)
+             */
+            revokeRequestedByUserId?: unknown;
+        }>;
+    };
+};
+
+export type ListBorrowerOwnEnrollmentDevicesResponse = ListBorrowerOwnEnrollmentDevicesResponses[keyof ListBorrowerOwnEnrollmentDevicesResponses];
+
+export type ListBorrowerEnrollmentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/wallets/legacy/borrower/enrollments';
+};
+
+export type ListBorrowerEnrollmentsErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type ListBorrowerEnrollmentsError = ListBorrowerEnrollmentsErrors[keyof ListBorrowerEnrollmentsErrors];
+
+export type ListBorrowerEnrollmentsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        enrollments?: Array<{
+            subjectKind?: 'borrower' | 'borrower_member' | 'cc_root';
+            subjectRef?: string;
+            email?: unknown;
+            status?: string;
+            createdAt?: string;
+            updatedAt?: string;
+            consumedAt?: unknown;
+            credentialFingerprint?: string;
+        }>;
+    };
+};
+
+export type ListBorrowerEnrollmentsResponse = ListBorrowerEnrollmentsResponses[keyof ListBorrowerEnrollmentsResponses];
+
+export type ListBorrowerPoliciesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    url: '/v3/wallets/legacy/borrower/policies';
+};
+
+export type ListBorrowerPoliciesErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type ListBorrowerPoliciesError = ListBorrowerPoliciesErrors[keyof ListBorrowerPoliciesErrors];
+
+export type ListBorrowerPoliciesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        policies?: Array<{
+            policyId?: string;
+            policyName?: string;
+            /**
+             * EFFECT_ALLOW | EFFECT_DENY
+             */
+            effect?: string;
+            /**
+             * Raw Turnkey policy DSL; empty when the policy carries none
+             */
+            condition?: string;
+            /**
+             * Tagged metadata ('cc-borrower:' + JSON) when the backend authored the policy; otherwise empty
+             */
+            notes?: string;
+            /**
+             * Turnkey policy consensus expression, verbatim; empty when the policy carries none
+             */
+            consensus?: string;
+        }>;
+        /**
+         * Borrow destinations parsed out of the borrow-routine ALLOW policies
+         */
+        approvedDestinations?: Array<string>;
+    };
+};
+
+export type ListBorrowerPoliciesResponse = ListBorrowerPoliciesResponses[keyof ListBorrowerPoliciesResponses];
+
+export type EnrollBorrowerPasskeyData = {
+    body: {
+        /**
+         * WebAuthn passkey attestation captured on the borrower device
+         */
+        authenticator: {
+            [key: string]: unknown;
+        };
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+        /**
+         * Topology v2 only: must equal the caller's own Clerk id if supplied (bound, not a default) — omit to use it automatically
+         */
+        subjectRef?: string;
+        /**
+         * 'borrower_member' is the only accepted value for new enrollments; v1 'borrower' provisioning is retired and refused by the service
+         */
+        subjectKind?: 'borrower_member';
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/wallets/legacy/borrower/enroll-passkey';
+};
+
+export type EnrollBorrowerPasskeyErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type EnrollBorrowerPasskeyError = EnrollBorrowerPasskeyErrors[keyof EnrollBorrowerPasskeyErrors];
+
+export type EnrollBorrowerPasskeyResponses = {
+    /**
+     * Default Response
+     */
+    201: {
+        organizationId?: string;
+        status?: string;
+        /**
+         * Fingerprint of the just-registered credential (matches the value shown in GET .../enrollments)
+         */
+        credentialFingerprint?: string;
+    };
+};
+
+export type EnrollBorrowerPasskeyResponse = EnrollBorrowerPasskeyResponses[keyof EnrollBorrowerPasskeyResponses];
+
+export type RequestBorrowerDeviceRevokeData = {
+    body: {
+        deviceId: string;
+        proof: {
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+            /**
+             * Required only for multi-org users; inferred otherwise
+             */
+            organizationId?: string;
+        };
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/wallets/legacy/borrower/request-device-revoke';
+};
+
+export type RequestBorrowerDeviceRevokeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type RequestBorrowerDeviceRevokeError = RequestBorrowerDeviceRevokeErrors[keyof RequestBorrowerDeviceRevokeErrors];
+
+export type WithdrawBorrowerDeviceRevokeData = {
+    body: {
+        deviceId: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/wallets/legacy/borrower/withdraw-device-revoke-request';
+};
+
+export type WithdrawBorrowerDeviceRevokeErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type WithdrawBorrowerDeviceRevokeError = WithdrawBorrowerDeviceRevokeErrors[keyof WithdrawBorrowerDeviceRevokeErrors];
+
+export type ExportBorrowerWalletData = {
+    body: {
+        /**
+         * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+         */
+        url: string;
+        /**
+         * The exact JSON body that was stamped
+         */
+        body: string;
+        stamp: {
+            stampHeaderName: string;
+            stampHeaderValue: string;
+        };
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/wallets/legacy/borrower/export-wallet';
+};
+
+export type ExportBorrowerWalletErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type ExportBorrowerWalletError = ExportBorrowerWalletErrors[keyof ExportBorrowerWalletErrors];
+
+export type ApplyBorrowerLineChangeSetData = {
+    body: {
+        signedRequests: Array<{
+            /**
+             * Turnkey API URL the stamp authorizes (api.turnkey.com only)
+             */
+            url: string;
+            /**
+             * The exact JSON body that was stamped
+             */
+            body: string;
+            stamp: {
+                stampHeaderName: string;
+                stampHeaderValue: string;
+            };
+            /**
+             * Required only for multi-org users; inferred otherwise
+             */
+            organizationId?: string;
+        }>;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/wallets/legacy/borrower/apply-line-policies';
+};
+
+export type ApplyBorrowerLineChangeSetErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+    /**
+     * Default Response
+     */
+    422: ErrorResponse;
+    /**
+     * Default Response
+     */
+    503: ErrorResponse;
+};
+
+export type ApplyBorrowerLineChangeSetError = ApplyBorrowerLineChangeSetErrors[keyof ApplyBorrowerLineChangeSetErrors];
+
+export type PrepareBorrowerDestinationData = {
+    body: {
+        /**
+         * New approved borrow destination (EVM address)
+         */
+        destination: string;
+        /**
+         * Credit line (LoC address) to add the destination to. Required when the organization has more than one active line; inferred otherwise.
+         */
+        line?: string;
+        /**
+         * Required only for multi-org users; inferred otherwise
+         */
+        organizationId?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v3/wallets/legacy/borrower/prepare-destination';
+};
+
+export type PrepareBorrowerDestinationErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorResponse;
+    /**
+     * Default Response
+     */
+    401: ErrorResponse;
+    /**
+     * Default Response
+     */
+    403: ErrorResponse;
+};
+
+export type PrepareBorrowerDestinationError = PrepareBorrowerDestinationErrors[keyof PrepareBorrowerDestinationErrors];
 
 export type GetHealthData = {
     body?: never;

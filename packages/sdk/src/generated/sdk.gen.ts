@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CheckUserVerificationData, CheckUserVerificationErrors, CheckUserVerificationResponses, CheckVaultWhitelistData, CheckVaultWhitelistErrors, CheckVaultWhitelistResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateWhitelistRequestData, CreateWhitelistRequestErrors, CreateWhitelistRequestResponses, GenerateWalletChallengeData, GenerateWalletChallengeErrors, GenerateWalletChallengeResponses, GetBenchmarkRateData, GetBenchmarkRateErrors, GetBenchmarkRateResponses, GetBenchmarkVaultApyData, GetBenchmarkVaultApyErrors, GetBenchmarkVaultApyResponses, GetBorrowerAnalyticsData, GetBorrowerAnalyticsErrors, GetBorrowerAnalyticsResponses, GetBorrowerData, GetBorrowerErrors, GetBorrowerLogsData, GetBorrowerLogsErrors, GetBorrowerLogsResponses, GetBorrowerResponses, GetCreditFacilityCreditLinesData, GetCreditFacilityCreditLinesErrors, GetCreditFacilityCreditLinesResponses, GetCreditFacilityData, GetCreditFacilityErrors, GetCreditFacilityProposalsData, GetCreditFacilityProposalsErrors, GetCreditFacilityProposalsResponses, GetCreditFacilityResponses, GetDepositorBalancesData, GetDepositorBalancesErrors, GetDepositorBalancesResponses, GetDepositorPendingDepositsData, GetDepositorPendingDepositsErrors, GetDepositorPendingDepositsResponses, GetDepositorPendingRedemptionsData, GetDepositorPendingRedemptionsErrors, GetDepositorPendingRedemptionsResponses, GetDepositorPortfolioData, GetDepositorPortfolioErrors, GetDepositorPortfolioResponses, GetHealthData, GetHealthResponses, GetPlatformStatsData, GetPlatformStatsResponses, GetPlatformTimeSeriesData, GetPlatformTimeSeriesResponses, GetPlatformTvlTimeSeriesData, GetPlatformTvlTimeSeriesResponses, GetPlatformVaultApysData, GetPlatformVaultApysResponses, GetPlatformVaultApysTimeSeriesData, GetPlatformVaultApysTimeSeriesResponses, GetVaultCreditLinesData, GetVaultCreditLinesErrors, GetVaultCreditLinesResponses, GetVaultCuratorData, GetVaultCuratorErrors, GetVaultCuratorResponses, GetVaultData, GetVaultErrors, GetVaultHistoricalAssetsData, GetVaultHistoricalAssetsErrors, GetVaultHistoricalAssetsResponses, GetVaultLiquidStrategyData, GetVaultLiquidStrategyErrors, GetVaultLiquidStrategyResponses, GetVaultLogsData, GetVaultLogsErrors, GetVaultLogsResponses, GetVaultPendingDepositsData, GetVaultPendingDepositsErrors, GetVaultPendingDepositsResponses, GetVaultPendingRedemptionsData, GetVaultPendingRedemptionsErrors, GetVaultPendingRedemptionsResponses, GetVaultResponses, GetWhitelistRequestData, GetWhitelistRequestErrors, GetWhitelistRequestResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListAttestedWalletsData, ListAttestedWalletsErrors, ListAttestedWalletsResponses, ListBorrowersData, ListBorrowersResponses, ListBorrowsData, ListBorrowsErrors, ListBorrowsResponses, ListCashflowTransfersData, ListCashflowTransfersErrors, ListCashflowTransfersResponses, ListCreditFacilitiesData, ListCreditFacilitiesErrors, ListCreditFacilitiesResponses, ListCumulativeCashflowsData, ListCumulativeCashflowsErrors, ListCumulativeCashflowsResponses, ListCumulativeCollateralData, ListCumulativeCollateralErrors, ListCumulativeCollateralResponses, ListKybEligibleOrganizationsData, ListKybEligibleOrganizationsErrors, ListKybEligibleOrganizationsResponses, ListMyOrganizationsData, ListMyOrganizationsErrors, ListMyOrganizationsResponses, ListMyWhitelistRequestsData, ListMyWhitelistRequestsErrors, ListMyWhitelistRequestsResponses, ListNetworksData, ListNetworksResponses, ListOrgMultisigsData, ListOrgMultisigsErrors, ListOrgMultisigsResponses, ListRepaysData, ListRepaysErrors, ListRepaysResponses, ListTokensData, ListTokensResponses, ListVaultCuratorsData, ListVaultCuratorsResponses, ListVaultsData, ListVaultsResponses, ListVaultWhitelistRequestsData, ListVaultWhitelistRequestsErrors, ListVaultWhitelistRequestsResponses, RecordBiometricConsentData, RecordBiometricConsentErrors, RecordBiometricConsentResponses, RejectWhitelistRequestData, RejectWhitelistRequestErrors, RejectWhitelistRequestResponses, RevokeApiKeyData, RevokeApiKeyErrors, RevokeApiKeyResponses, SubmitSelfReportCashflowsData, SubmitSelfReportCashflowsErrors, SubmitSelfReportCashflowsResponses, UnsubscribeViaLinkData, UnsubscribeViaOneClickData, UnsubscribeViaOneClickResponses, UpdateEmailSubscriptionsData, UpdateEmailSubscriptionsErrors, UpdateEmailSubscriptionsResponses, VerifyWalletAttestationData, VerifyWalletAttestationErrors, VerifyWalletAttestationResponses } from './types.gen';
+import type { AddOrgMemberData, AddOrgMemberErrors, AddOrgMemberResponses, ApplyBorrowerLineChangeSetData, ApplyBorrowerLineChangeSetErrors, BorrowerAcceptSubmitData, BorrowerAcceptSubmitErrors, BorrowerAcceptSubmitResponses, BorrowerApproveActivityData, BorrowerApproveActivityErrors, BorrowerBorrowDestinationChangePrepareData, BorrowerBorrowDestinationChangePrepareErrors, BorrowerCowswapCancelPrepareData, BorrowerCowswapCancelPrepareErrors, BorrowerCowswapCancelPrepareResponses, BorrowerCowswapCancelSubmitData, BorrowerCowswapCancelSubmitErrors, BorrowerCowswapCancelSubmitResponses, BorrowerRailsDestinationPrepareData, BorrowerRailsDestinationPrepareErrors, BorrowerRailsDestinationSubmitData, BorrowerRailsDestinationSubmitErrors, BorrowerRailsPresetChangePrepareData, BorrowerRailsPresetChangePrepareErrors, BorrowerRailsPresetReplacePrepareData, BorrowerRailsPresetReplacePrepareErrors, BorrowerRailsRouteRemovalPrepareData, BorrowerRailsRouteRemovalPrepareErrors, BorrowerRefinanceSubmitData, BorrowerRefinanceSubmitErrors, BorrowerRefinanceSubmitResponses, BorrowerRejectActivityData, BorrowerRejectActivityErrors, BorrowerSetFeesSubmitData, BorrowerSetFeesSubmitErrors, BorrowerSetFeesSubmitResponses, BorrowerVerbAcceptPrepareData, BorrowerVerbAcceptPrepareErrors, BorrowerVerbAcceptPrepareResponses, BorrowerVerbBorrowData, BorrowerVerbBorrowErrors, BorrowerVerbBorrowResponses, BorrowerVerbRefinancePrepareData, BorrowerVerbRefinancePrepareErrors, BorrowerVerbRefinancePrepareResponses, BorrowerVerbRepayData, BorrowerVerbRepayErrors, BorrowerVerbRepayResponses, BorrowerVerbRevokeConsentData, BorrowerVerbRevokeConsentErrors, BorrowerVerbRevokeConsentResponses, BorrowerVerbSetFeesPrepareData, BorrowerVerbSetFeesPrepareErrors, BorrowerVerbSetFeesPrepareResponses, CheckUserVerificationData, CheckUserVerificationErrors, CheckUserVerificationResponses, CheckVaultWhitelistData, CheckVaultWhitelistErrors, CheckVaultWhitelistResponses, CountMyTodosData, CountMyTodosErrors, CountMyTodosResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateOriginationOpportunityData, CreateOriginationOpportunityErrors, CreateOriginationOpportunityResponses, CreateVaultBorrowerOpportunityData, CreateVaultBorrowerOpportunityErrors, CreateVaultBorrowerOpportunityResponses, CreateVaultEpochData, CreateVaultEpochErrors, CreateWhitelistRequestData, CreateWhitelistRequestErrors, CreateWhitelistRequestResponses, DeleteOriginationOpportunityData, DeleteOriginationOpportunityErrors, DeleteOriginationOpportunityResponses, DeleteVaultBorrowerOpportunityData, DeleteVaultBorrowerOpportunityErrors, DeleteVaultBorrowerOpportunityResponses, DeleteVaultEpochData, DeleteVaultEpochErrors, EnrollBorrowerPasskeyData, EnrollBorrowerPasskeyErrors, EnrollBorrowerPasskeyResponses, ExportBorrowerWalletData, ExportBorrowerWalletErrors, GenerateWalletChallengeData, GenerateWalletChallengeErrors, GenerateWalletChallengeResponses, GetBenchmarkRateData, GetBenchmarkRateErrors, GetBenchmarkRateResponses, GetBenchmarkVaultApyData, GetBenchmarkVaultApyErrors, GetBenchmarkVaultApyResponses, GetBorrowerAnalyticsData, GetBorrowerAnalyticsErrors, GetBorrowerAnalyticsResponses, GetBorrowerData, GetBorrowerEnrollmentData, GetBorrowerEnrollmentErrors, GetBorrowerErrors, GetBorrowerLogsData, GetBorrowerLogsErrors, GetBorrowerLogsResponses, GetBorrowerPaymentRailsData, GetBorrowerPaymentRailsErrors, GetBorrowerPaymentRailsResponses, GetBorrowerResponses, GetBorrowerSendData, GetBorrowerSendErrors, GetBorrowerSendResponses, GetBorrowerWalletData, GetBorrowerWalletErrors, GetBorrowerWalletResponses, GetCreditFacilityCreditLinesData, GetCreditFacilityCreditLinesErrors, GetCreditFacilityCreditLinesResponses, GetCreditFacilityData, GetCreditFacilityErrors, GetCreditFacilityProposalsData, GetCreditFacilityProposalsErrors, GetCreditFacilityProposalsResponses, GetCreditFacilityResponses, GetDepositorBalancesData, GetDepositorBalancesErrors, GetDepositorBalancesResponses, GetDepositorPendingDepositsData, GetDepositorPendingDepositsErrors, GetDepositorPendingDepositsResponses, GetDepositorPendingRedemptionsData, GetDepositorPendingRedemptionsErrors, GetDepositorPendingRedemptionsResponses, GetDepositorPortfolioData, GetDepositorPortfolioErrors, GetDepositorPortfolioResponses, GetHealthData, GetHealthResponses, GetOnchainSendData, GetOnchainSendErrors, GetOnchainSendResponses, GetOriginationOpportunityData, GetOriginationOpportunityErrors, GetOriginationOpportunityResponses, GetPlatformStatsData, GetPlatformStatsResponses, GetPlatformTimeSeriesData, GetPlatformTimeSeriesResponses, GetPlatformTvlTimeSeriesData, GetPlatformTvlTimeSeriesResponses, GetPlatformVaultApysData, GetPlatformVaultApysResponses, GetPlatformVaultApysTimeSeriesData, GetPlatformVaultApysTimeSeriesResponses, GetServicingData, GetServicingErrors, GetServicingResponses, GetVaultBorrowerOpportunitiesData, GetVaultBorrowerOpportunitiesErrors, GetVaultBorrowerOpportunitiesResponses, GetVaultCapacityData, GetVaultCapacityErrors, GetVaultCapacityResponses, GetVaultCreditHistoryData, GetVaultCreditHistoryErrors, GetVaultCreditHistoryResponses, GetVaultCreditLinesData, GetVaultCreditLinesErrors, GetVaultCreditLinesResponses, GetVaultCuratorData, GetVaultCuratorErrors, GetVaultCuratorResponses, GetVaultData, GetVaultEpochData, GetVaultEpochErrors, GetVaultErrors, GetVaultHistoricalAssetsData, GetVaultHistoricalAssetsErrors, GetVaultHistoricalAssetsResponses, GetVaultLiquidStrategyData, GetVaultLiquidStrategyErrors, GetVaultLiquidStrategyResponses, GetVaultLogsData, GetVaultLogsErrors, GetVaultLogsResponses, GetVaultOriginationData, GetVaultOriginationErrors, GetVaultOriginationResponses, GetVaultPendingDepositsData, GetVaultPendingDepositsErrors, GetVaultPendingDepositsResponses, GetVaultPendingRedemptionsData, GetVaultPendingRedemptionsErrors, GetVaultPendingRedemptionsResponses, GetVaultRedemptionQueueData, GetVaultRedemptionQueueErrors, GetVaultRedemptionQueueResponses, GetVaultRepaymentScheduleData, GetVaultRepaymentScheduleErrors, GetVaultRepaymentScheduleResponses, GetVaultResponses, GetWhitelistRequestData, GetWhitelistRequestErrors, GetWhitelistRequestResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListAttestedWalletsData, ListAttestedWalletsErrors, ListAttestedWalletsResponses, ListBorrowerActivitiesData, ListBorrowerActivitiesErrors, ListBorrowerActivitiesResponses, ListBorrowerCowswapOrdersData, ListBorrowerCowswapOrdersErrors, ListBorrowerCowswapOrdersResponses, ListBorrowerEnrollmentsData, ListBorrowerEnrollmentsErrors, ListBorrowerEnrollmentsResponses, ListBorrowerLinesData, ListBorrowerLinesErrors, ListBorrowerLinesResponses, ListBorrowerOwnEnrollmentDevicesData, ListBorrowerOwnEnrollmentDevicesErrors, ListBorrowerOwnEnrollmentDevicesResponses, ListBorrowerPoliciesData, ListBorrowerPoliciesErrors, ListBorrowerPoliciesResponses, ListBorrowersData, ListBorrowersErrors, ListBorrowersResponses, ListBorrowsData, ListBorrowsErrors, ListBorrowsResponses, ListCashflowTransfersData, ListCashflowTransfersErrors, ListCashflowTransfersResponses, ListCreditFacilitiesData, ListCreditFacilitiesErrors, ListCreditFacilitiesResponses, ListCumulativeCashflowsData, ListCumulativeCashflowsErrors, ListCumulativeCashflowsResponses, ListCumulativeCollateralData, ListCumulativeCollateralErrors, ListCumulativeCollateralResponses, ListCurrenciesData, ListCurrenciesResponses, ListFundMovementsData, ListFundMovementsErrors, ListFundMovementsResponses, ListKybEligibleOrganizationsData, ListKybEligibleOrganizationsErrors, ListKybEligibleOrganizationsResponses, ListMyOrganizationsData, ListMyOrganizationsErrors, ListMyOrganizationsResponses, ListMyTodosData, ListMyTodosErrors, ListMyTodosResponses, ListMyWhitelistRequestsData, ListMyWhitelistRequestsErrors, ListMyWhitelistRequestsResponses, ListNetworksData, ListNetworksResponses, ListOrgMembersData, ListOrgMembersErrors, ListOrgMembersResponses, ListOrgMultisigsData, ListOrgMultisigsErrors, ListOrgMultisigsResponses, ListOriginationOpportunitiesData, ListOriginationOpportunitiesErrors, ListOriginationOpportunitiesResponses, ListRepaysData, ListRepaysErrors, ListRepaysResponses, ListServicingsData, ListServicingsErrors, ListServicingsResponses, ListTokensData, ListTokensResponses, ListVaultCuratorsData, ListVaultCuratorsErrors, ListVaultCuratorsResponses, ListVaultEpochsData, ListVaultEpochsErrors, ListVaultsData, ListVaultsErrors, ListVaultsResponses, ListVaultWhitelistRequestsData, ListVaultWhitelistRequestsErrors, ListVaultWhitelistRequestsResponses, OpsVerbAccrueFeesData, OpsVerbAccrueFeesErrors, OpsVerbAccrueFeesResponses, OpsVerbAtumExecuteData, OpsVerbAtumExecuteErrors, OpsVerbAtumExecuteResponses, OpsVerbAtumInvalidateDigestData, OpsVerbAtumInvalidateDigestErrors, OpsVerbAtumInvalidateDigestResponses, OpsVerbAtumPauseData, OpsVerbAtumPauseErrors, OpsVerbAtumPauseResponses, OpsVerbAtumReturnTokenBalanceData, OpsVerbAtumReturnTokenBalanceErrors, OpsVerbAtumReturnTokenBalanceResponses, OpsVerbAtumSyncAllowanceData, OpsVerbAtumSyncAllowanceErrors, OpsVerbAtumSyncAllowanceResponses, OpsVerbAtumUnpauseData, OpsVerbAtumUnpauseErrors, OpsVerbAtumUnpauseResponses, OpsVerbBorrowData, OpsVerbBorrowErrors, OpsVerbBorrowResponses, OpsVerbBridgeData, OpsVerbBridgeErrors, OpsVerbBridgeResponses, OpsVerbCctpReceiveData, OpsVerbCctpReceiveErrors, OpsVerbCctpReceiveResponses, OpsVerbClaimAndRepayData, OpsVerbClaimAndRepayErrors, OpsVerbClaimAndRepayResponses, OpsVerbClaimRevenueData, OpsVerbClaimRevenueErrors, OpsVerbClaimRevenueResponses, OpsVerbCowswapCancelData, OpsVerbCowswapCancelErrors, OpsVerbCowswapCancelResponses, OpsVerbCowswapExecuteData, OpsVerbCowswapExecuteErrors, OpsVerbCowswapExecuteResponses, OpsVerbForwardData, OpsVerbForwardErrors, OpsVerbForwardResponses, OpsVerbHealthcheckData, OpsVerbHealthcheckErrors, OpsVerbHealthcheckResponses, OpsVerbLiquidationArmData, OpsVerbLiquidationArmErrors, OpsVerbLiquidationArmResponses, OpsVerbLiquidationEmergencyData, OpsVerbLiquidationEmergencyErrors, OpsVerbLiquidationEmergencyResponses, OpsVerbLiquidationExecuteData, OpsVerbLiquidationExecuteErrors, OpsVerbLiquidationExecuteResponses, OpsVerbPullTokensData, OpsVerbPullTokensErrors, OpsVerbPullTokensResponses, OpsVerbRailsAcceptOwnershipData, OpsVerbRailsAcceptOwnershipErrors, OpsVerbRailsAcceptOwnershipResponses, OpsVerbRailsApplyPresetData, OpsVerbRailsApplyPresetErrors, OpsVerbRailsApplyPresetResponses, OpsVerbRailsSweepNativeData, OpsVerbRailsSweepNativeErrors, OpsVerbRailsSweepNativeResponses, OpsVerbSolanaBridgeData, OpsVerbSolanaBridgeErrors, OpsVerbSolanaBridgeResponses, OpsVerbSolanaCctpReclaimEventAccountData, OpsVerbSolanaCctpReclaimEventAccountErrors, OpsVerbSolanaCctpReclaimEventAccountResponses, PrepareBorrowerDestinationData, PrepareBorrowerDestinationErrors, RecordBiometricConsentData, RecordBiometricConsentErrors, RecordBiometricConsentResponses, RejectWhitelistRequestData, RejectWhitelistRequestErrors, RejectWhitelistRequestResponses, RequestBorrowerDeviceRevokeData, RequestBorrowerDeviceRevokeErrors, RevokeApiKeyData, RevokeApiKeyErrors, RevokeApiKeyResponses, SubmitSelfReportCashflowsData, SubmitSelfReportCashflowsErrors, SubmitSelfReportCashflowsResponses, UpdateEmailSubscriptionsData, UpdateEmailSubscriptionsErrors, UpdateEmailSubscriptionsResponses, UpdateOriginationOpportunityData, UpdateOriginationOpportunityErrors, UpdateOriginationOpportunityResponses, UpdateVaultBorrowerOpportunityData, UpdateVaultBorrowerOpportunityErrors, UpdateVaultBorrowerOpportunityResponses, UpdateVaultEpochData, UpdateVaultEpochErrors, VerifyWalletAttestationData, VerifyWalletAttestationErrors, VerifyWalletAttestationResponses, WithdrawBorrowerDeviceRevokeData, WithdrawBorrowerDeviceRevokeErrors } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -30,6 +30,21 @@ export const listNetworks = <ThrowOnError extends boolean = false>(options?: Opt
         { scheme: 'bearer', type: 'http' }
     ],
     url: '/v3/platform/networks',
+    ...options
+});
+
+/**
+ * List configured currencies
+ *
+ * The currencies this platform has configured. `POST /v3/self-report/cashflows` matches its `currency` field against this list case-insensitively; a symbol that is not on it is still accepted and stored verbatim. Being on the list does not by itself mean a currency has a price feed.
+ */
+export const listCurrencies = <ThrowOnError extends boolean = false>(options?: Options<ListCurrenciesData, ThrowOnError>) => (options?.client ?? client).get<ListCurrenciesResponses, unknown, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/platform/currencies',
     ...options
 });
 
@@ -81,7 +96,7 @@ export const getPlatformVaultApys = <ThrowOnError extends boolean = false>(optio
 /**
  * Get platform activity time-series
  *
- * Platform-wide borrow/repay totals bucketed by period, with cumulative outstanding. Aggregate-only — no per-borrower data. No authentication required.
+ * Platform-wide borrow/repay totals bucketed by period, with cumulative outstanding. Every period in the range is returned, including quiet ones: a period with no borrowing or repayment reports zero totals and carries the outstanding position forward. A carried position is valued at its own period end, so netOutstandingUsd can differ from the period before it even when nothing was borrowed or repaid — a change there is not by itself evidence of activity. Aggregate-only — no per-borrower data. No authentication required.
  */
 export const getPlatformTimeSeries = <ThrowOnError extends boolean = false>(options?: Options<GetPlatformTimeSeriesData, ThrowOnError>) => (options?.client ?? client).get<GetPlatformTimeSeriesResponses, unknown, ThrowOnError>({
     security: [
@@ -126,7 +141,7 @@ export const getPlatformVaultApysTimeSeries = <ThrowOnError extends boolean = fa
 /**
  * List API keys
  *
- * List all API keys scoped to the specified organization.
+ * List all API keys scoped to the specified organization. A key's `verbAllowlist` is the write actions it may take; `null` means a legacy key created before per-key scopes existed, which has full access and should be revoked and reissued.
  */
 export const listApiKeys = <ThrowOnError extends boolean = false>(options: Options<ListApiKeysData, ThrowOnError>) => (options.client ?? client).get<ListApiKeysResponses, ListApiKeysErrors, ThrowOnError>({
     security: [
@@ -142,6 +157,12 @@ export const listApiKeys = <ThrowOnError extends boolean = false>(options: Optio
  * Create API key
  *
  * Create a new API key for the specified organization. The key authenticates requests as a member of that organization.
+ *
+ * A new key already has READ access to that organization's endpoints. That is not listed in `verbAllowlist` and cannot be withheld — `verbAllowlist` governs WRITES only, so specify just the write actions the key needs and omit the field for a read-only key.
+ *
+ * The new key takes NO write action unless `verbAllowlist` names it, self-reporting cashflows included. The list is fixed at creation — there is no update endpoint, so revoke the key and issue a new one to change what it may do.
+ *
+ * When the caller is itself an API key, it may create keys only if its own list names `api-keys-create`, only with write actions it holds itself, and only if it is not scoped to specific wallets or lines. The new key never outlives the key that created it.
  */
 export const createApiKey = <ThrowOnError extends boolean = false>(options: Options<CreateApiKeyData, ThrowOnError>) => (options.client ?? client).post<CreateApiKeyResponses, CreateApiKeyErrors, ThrowOnError>({
     security: [
@@ -269,6 +290,31 @@ export const listCashflowTransfers = <ThrowOnError extends boolean = false>(opti
 });
 
 /**
+ * List swaps, bridges and other fund movements
+ *
+ * Get the swaps, bridges, forwards and returns Credit Coop ran for an organization through its payment-rails modules. One row per operation (not per leg): source and destination, the amount that was allowed vs the amount actually moved, the fee ceiling vs the actual fee, status and its reason, vendor references and the ids of the matching `/v3/ledger/transfers` legs.
+ *
+ * Amounts come as raw integers plus decimals, and as a scaled string when the decimals are known (never assumed). `statusReason` such as `atum_gateway_only` means the row was closed on the vendor gateway's word only, not confirmed on-chain; `amountConflict` is set when the vendor API and the chain disagreed (the amount columns hold the chain value).
+ *
+ * Results are sorted by `occurredAt` (descending, ties by id). Pagination: default limit 100, max 1000. `endDate` is EXCLUSIVE (`occurredAt < endDate`).
+ *
+ * Supports `format=json` (default), `format=csv` and `format=event-stream`. CSV is a streamed file download of the matching rows in the same order; `limit` applies (default and max 1,000,000) and `offset` is ignored. Columns: occurredAt, closedAt, kind, provider, status, statusReason, sourceNetworkId, sourceAccount, sourceTokenSymbol, sourceTokenAddress, sourceAmount, sourceAmountRaw, sourceDecimals, destNetworkId, destChainRef, destAccount, destAsset, destTokenSymbol, destTokenAddress, destAmount, destAmountRaw, destAmountMin, destAmountMinRaw, destDecimals, feeActual, feeActualRaw, feeMax, feeMaxRaw, feeAsset, feeDecimals, refundedAmount, refundedAmountRaw, refundTransactionHash, sourceTransactionHash, destTransactionHash, vendorRef, amountConflict, id, movementKey. `vendorRefs`, `legTransferIds`, the `sourceMax*` and `sourceAmountSettled*` fields and the bookkeeping timestamps are JSON only; `amountConflict` is `true` or empty.
+ *
+ * `format=event-stream` is a Server-Sent Events stream of the same rows (same order, `limit` and `offset` rules as CSV). Each `entry` event carries the same columns as the CSV as strings (not the nested JSON view, no `legTransferIds`, and without the CSV's formula escaping, so treat text fields as untrusted), followed by a final `done` event carrying `{"total": N}`, the number of rows matching the filters.
+ *
+ * Requires org membership or vault curator role (public orgs only).
+ */
+export const listFundMovements = <ThrowOnError extends boolean = false>(options: Options<ListFundMovementsData, ThrowOnError>) => (options.client ?? client).get<ListFundMovementsResponses, ListFundMovementsErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/ledger/rail-flows',
+    ...options
+});
+
+/**
  * List aggregate daily cashflow snapshots
  *
  * Get daily aggregate cashflow snapshots reported by an institution (e.g. `self_report`, `visa`) on behalf of an organization. Unlike `/v3/ledger/transfers`, each row is a *period summary* — typically one row per (institution, day, direction) — not an individual transaction. Use this endpoint when you want pre-aggregated totals; use `/v3/ledger/transfers` for line-item activity.
@@ -301,15 +347,15 @@ export const listCumulativeCashflows = <ThrowOnError extends boolean = false>(op
 });
 
 /**
- * List point-in-time collateral USD snapshots
+ * List point-in-time collateral snapshots
  *
- * Get daily collateral USD snapshots for an organization. Each row is the total USD value of collateral held on a given calendar day — one row per organization per day. Use this for time-series collateral charts and coverage ratios; combine with `/v3/ledger/borrows` + `/v3/ledger/repays` to compute net leverage over time.
+ * Get daily collateral snapshots for an organization. Each row is the collateral held on a given calendar day — one row per organization per day — as the reported amount and currency, plus its USD value, which is null when the currency has no price. Use this for time-series collateral charts and coverage ratios; combine with `/v3/ledger/borrows` + `/v3/ledger/repays` to compute net leverage over time.
  *
  * Results are sorted by `snapshotDate` (descending — newest first). Ordering is not configurable from the query string.
  *
  * Supports three response formats via the `format` query parameter:
  * - **json** (default) — paginated JSON (default limit 100, max 1000).
- * - **csv** — streamed CSV file download (up to 1,000,000 rows). Columns: snapshotDate, amountUsd, organizationId, organizationName, createdAt.
+ * - **csv** — streamed CSV file download (up to 1,000,000 rows). Columns: snapshotDate, amountUsd, organizationId, organizationName, createdAt, amount, symbol.
  * - **event-stream** — Server-Sent Events stream (up to 1,000,000 rows). Each entry is emitted as a named `entry` event with JSON data. A final `done` event carries `{"total": N}`. Connect with `EventSource` or `fetch`:
  *
  * ```js
@@ -342,6 +388,8 @@ export const listCumulativeCollateral = <ThrowOnError extends boolean = false>(o
  * - `collateral` — a cumulative collateral snapshot for a `date`.
  *
  * Items flow through the standard capture → normalize pipeline. Transactions and aggregates become ledger entries; collateral snapshots are stored in the dedicated collateral_snapshots table.
+ *
+ * The API key must hold the `self-report` scope. A key created without a `verbAllowlist` does not, and gets a 403: name `self-report` in `verbAllowlist` when you create the key.
  */
 export const submitSelfReportCashflows = <ThrowOnError extends boolean = false>(options: Options<SubmitSelfReportCashflowsData, ThrowOnError>) => (options.client ?? client).post<SubmitSelfReportCashflowsResponses, SubmitSelfReportCashflowsErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }],
@@ -358,7 +406,7 @@ export const submitSelfReportCashflows = <ThrowOnError extends boolean = false>(
  *
  * List enabled vaults with organization info. Authentication is optional but affects results: unauthenticated requests only see vaults with public organizations, authenticated users see vaults with public orgs plus private orgs they have access to.
  */
-export const listVaults = <ThrowOnError extends boolean = false>(options?: Options<ListVaultsData, ThrowOnError>) => (options?.client ?? client).get<ListVaultsResponses, unknown, ThrowOnError>({
+export const listVaults = <ThrowOnError extends boolean = false>(options?: Options<ListVaultsData, ThrowOnError>) => (options?.client ?? client).get<ListVaultsResponses, ListVaultsErrors, ThrowOnError>({
     security: [
         { name: 'x-api-key', type: 'apiKey' },
         { scheme: 'bearer', type: 'http' },
@@ -399,9 +447,13 @@ export const getVault = <ThrowOnError extends boolean = false>(options: Options<
  * es.addEventListener('done', (e) => { console.log('total:', JSON.parse(e.data).total); es.close(); });
  * ```
  *
- * Authentication is optional but required for vaults with private organizations. Returns events from the vault contract, its credit strategy, and liquid strategy, ordered by most recent first.
+ * Authentication is optional but required for vaults with private organizations. Callers that are not members of the vault's organization receive the rest of the feed; facility and commitment events, plus strategy withdrawals, are omitted. Events are ordered by most recent first. For a v2 vault the feed spans the vault contract, its credit and liquid strategies, and its credit facilities; for a v3 vault it spans the vault contract (ERC-7540 deposit/redeem activity plus CommitmentAdded/CommitmentRemoved) and the credit facilities holding its commitments (scoped to the vault's own commitment ids).
  *
- * Event types: AddCredit, CancelDepositRequest, CancelRedeemRequest, Deposit, DepositRequest, IncreaseCredit, ManagerDeposit, ManagerWithdraw, MintManagementShares, MintPerformanceShares, ProcessDepositRequest, ProcessRedeemRequest, RedeemRequest, SetFee, SetManager, StrategyDeposit, StrategyWithdraw, SwapCreditPositionForTokens, VaultDeposit, VaultWithdraw, Withdraw, WithdrawDeposit, WithdrawProfit.
+ * Event types by protocol version —
+ * - **v1/v2**: AddCredit, CancelDepositRequest, CancelRedeemRequest, CloseCreditPosition, Deposit, DepositRequest, IncreaseCredit, ManagerDeposit, ManagerWithdraw, MintManagementShares, MintPerformanceShares, ProcessDepositRequest, ProcessRedeemRequest, RedeemRequest, SetFee, SetManager, StrategyDeposit, StrategyWithdraw, SwapCreditPositionForTokens, VaultDeposit, VaultWithdraw, Withdraw, WithdrawDeposit, WithdrawProfit
+ * - **v3**: CancelDepositRequest, CancelRedeemRequest, CommitmentAccrued, CommitmentAdded, CommitmentClaimed, CommitmentClosed, CommitmentDrawn, CommitmentRemoved, CommitmentRepaid, Deposit, DepositRequest, Originated, ProcessDepositRequest, ProcessRedeemRequest, RedeemRequest, Refinanced, Withdraw
+ *
+ * (The ERC-7540 deposit/redeem events appear under both — every vault emits them.)
  */
 export const getVaultLogs = <ThrowOnError extends boolean = false>(options: Options<GetVaultLogsData, ThrowOnError>) => (options.client ?? client).get<GetVaultLogsResponses, GetVaultLogsErrors, ThrowOnError>({
     security: [
@@ -432,6 +484,8 @@ export const getVaultHistoricalAssets = <ThrowOnError extends boolean = false>(o
  * Get vault credit lines
  *
  * Get credit lines for a vault by querying on-chain data from the creditStrategy contract. Authentication is optional but required to view vaults with private organizations. Vaults with public organizations are visible to everyone.
+ *
+ * **Borrower details for non-members.** Unless the caller is a member of the vault's organization, borrower-identifying fields on each credit line are `null`: `relatedAddresses.facility`, `relatedAddresses.facilityOrganizationId`, `relatedAddresses.borrower`, `relatedAddresses.servicing`, `relatedAddresses.servicingId`, `createdTxHash` and `createdBlockNumber`. A failed line's `error` carries a generic message. Each line instead includes `publicAlias`, the borrower's display name, which can be used to group lines by borrower. This applies equally to unauthenticated requests and to authenticated callers from other organizations. `totals` are the same for every caller.
  */
 export const getVaultCreditLines = <ThrowOnError extends boolean = false>(options: Options<GetVaultCreditLinesData, ThrowOnError>) => (options.client ?? client).get<GetVaultCreditLinesResponses, GetVaultCreditLinesErrors, ThrowOnError>({
     security: [
@@ -446,7 +500,7 @@ export const getVaultCreditLines = <ThrowOnError extends boolean = false>(option
 /**
  * Get vault liquid strategy
  *
- * Get liquid strategy details for a vault. Authentication is optional but required to view vaults with private organizations. Returns external ERC4626 vault positions with share balances and their underlying asset values.
+ * Get liquid strategy details for a vault. Authentication is optional but required to view vaults with private organizations. Returns external ERC4626 vault positions with share balances and their underlying asset values. v3 vaults have no liquid strategy (idle capital is held directly), so they return an empty `vaults` array with `liquidStrategyAddress` set to the zero address and null totals.
  */
 export const getVaultLiquidStrategy = <ThrowOnError extends boolean = false>(options: Options<GetVaultLiquidStrategyData, ThrowOnError>) => (options.client ?? client).get<GetVaultLiquidStrategyResponses, GetVaultLiquidStrategyErrors, ThrowOnError>({
     security: [
@@ -504,9 +558,69 @@ export const getVaultPendingRedemptions = <ThrowOnError extends boolean = false>
 });
 
 /**
+ * Get vault forward repayment schedule
+ *
+ * Projected weekly repayment volume carried forward at each facility's trailing run-rate, bucketed on UTC-Monday calendar weeks — the same buckets the realized series uses. The first projected entry is the next Monday; `entries` remains realized-only for the in-progress week (`paid` rows only, never partial). The in-progress week is additionally carried by the top-level `currentWeek` object: realized receipts to date plus, per facility, a projected gap-to-pace remainder — a re-projection of numbers already public elsewhere in this response, not new information. There is no on-chain instalment schedule — every entry is an explicit projection (`status: "projected"`), not clamped to `deadline` (most borrowers roll over; `deadline` is a UI marker only). Only the single v2 vault is supported; other vaults 404.
+ */
+export const getVaultRepaymentSchedule = <ThrowOnError extends boolean = false>(options: Options<GetVaultRepaymentScheduleData, ThrowOnError>) => (options.client ?? client).get<GetVaultRepaymentScheduleResponses, GetVaultRepaymentScheduleErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/vaults/{id}/repayment-schedule',
+    ...options
+});
+
+/**
+ * Get vault cumulative credit history
+ *
+ * Cumulative originated (borrowed) and repaid (principal/interest split) totals across the vault's facilities, plus activity bounds. Sums and counts only — facility addresses are never surfaced. Only the single v2 vault is supported; other vaults 404.
+ */
+export const getVaultCreditHistory = <ThrowOnError extends boolean = false>(options: Options<GetVaultCreditHistoryData, ThrowOnError>) => (options.client ?? client).get<GetVaultCreditHistoryResponses, GetVaultCreditHistoryErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/vaults/{id}/credit-history',
+    ...options
+});
+
+/**
+ * Get vault pseudonymised redemption queue
+ *
+ * FIFO queue of pending redemption requests for the vault, denominated in shares with an asset-equivalent conversion. Pseudonymised: no `controller` and no `txHash` on any request row. Only the single v2 vault is supported; other vaults 404.
+ */
+export const getVaultRedemptionQueue = <ThrowOnError extends boolean = false>(options: Options<GetVaultRedemptionQueueData, ThrowOnError>) => (options.client ?? client).get<GetVaultRedemptionQueueResponses, GetVaultRedemptionQueueErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/vaults/{id}/redemption-queue',
+    ...options
+});
+
+/**
+ * Get vault deposit-epoch capacity
+ *
+ * Current deposit-epoch target size and live allocation for the vault. `epoch` is null when no epoch is configured for the vault — a legitimate state, not an error. `allocated` is always a live on-chain read (never the stored epoch value); a null `allocated` means the read failed (see `unavailable`) — it is never reported as 0. Only the single v2 vault is supported; other vaults 404.
+ */
+export const getVaultCapacity = <ThrowOnError extends boolean = false>(options: Options<GetVaultCapacityData, ThrowOnError>) => (options.client ?? client).get<GetVaultCapacityResponses, GetVaultCapacityErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/vaults/{id}/capacity',
+    ...options
+});
+
+/**
  * Get depositor pending deposits
  *
- * Get pending deposit requests across all vaults for a given depositor controller address. If networkId is omitted, results span all chains. Requires authentication.
+ * Get pending deposit requests across all vaults for a given depositor controller address. If networkId is omitted, results span all chains. Authentication is optional but affects results: unauthenticated requests only see vaults belonging to public organizations; authenticated callers also see vaults of private organizations they have access to.
  */
 export const getDepositorPendingDeposits = <ThrowOnError extends boolean = false>(options: Options<GetDepositorPendingDepositsData, ThrowOnError>) => (options.client ?? client).get<GetDepositorPendingDepositsResponses, GetDepositorPendingDepositsErrors, ThrowOnError>({
     security: [
@@ -521,7 +635,7 @@ export const getDepositorPendingDeposits = <ThrowOnError extends boolean = false
 /**
  * Get depositor pending redemptions
  *
- * Get pending redemption requests across all vaults for a given depositor controller address. If networkId is omitted, results span all chains. Requires authentication.
+ * Get pending redemption requests across all vaults for a given depositor controller address. If networkId is omitted, results span all chains. Authentication is optional but affects results: unauthenticated requests only see vaults belonging to public organizations; authenticated callers also see vaults of private organizations they have access to.
  */
 export const getDepositorPendingRedemptions = <ThrowOnError extends boolean = false>(options: Options<GetDepositorPendingRedemptionsData, ThrowOnError>) => (options.client ?? client).get<GetDepositorPendingRedemptionsResponses, GetDepositorPendingRedemptionsErrors, ThrowOnError>({
     security: [
@@ -536,7 +650,7 @@ export const getDepositorPendingRedemptions = <ThrowOnError extends boolean = fa
 /**
  * Get depositor vault balances
  *
- * Get vault share balances for a depositor address. Returns vaults where the address holds shares, with current balance and asset value. If networkId is omitted, results span all chains. Requires authentication.
+ * Get vault share balances for a depositor address. Returns vaults where the address holds shares, with current balance and asset value. If networkId is omitted, results span all chains. Authentication is optional but affects results: unauthenticated requests only see vaults belonging to public organizations; authenticated callers also see vaults of private organizations they have access to.
  */
 export const getDepositorBalances = <ThrowOnError extends boolean = false>(options: Options<GetDepositorBalancesData, ThrowOnError>) => (options.client ?? client).get<GetDepositorBalancesResponses, GetDepositorBalancesErrors, ThrowOnError>({
     security: [
@@ -551,7 +665,7 @@ export const getDepositorBalances = <ThrowOnError extends boolean = false>(optio
 /**
  * Get depositor portfolio
  *
- * Returns a depositor's portfolio broken down by vault and aggregated at the portfolio level. Per-vault data includes: annualized yield (APY calculated as IRR/money-weighted return), holding period, interest earned, start/end position values, total deposited/withdrawn, share balances, and deposit/withdraw counts — all in both native token amounts (raw integer strings) and USD where pricing is available. The portfolio-level summary aggregates these metrics across all vaults in USD, including a combined APY. Use the expand parameter to include per-vault transaction timelines (with running balances), organization details, and daily time series (vault-daily-stats for per-vault, portfolio-daily-stats for portfolio-level, or daily-stats for both). Uses FIFO accounting for cost basis tracking. Supports optional date range filtering — when startDate is provided, all prior transactions are used to compute the opening position. Requires authentication.
+ * Returns a depositor's portfolio broken down by vault and aggregated at the portfolio level. Per-vault data includes: annualized yield (APY calculated as IRR/money-weighted return), holding period, interest earned, start/end position values, total deposited/withdrawn, share balances, and deposit/withdraw counts — all in both native token amounts (raw integer strings) and USD where pricing is available. The portfolio-level summary aggregates these metrics across all vaults in USD, including a combined APY. Use the expand parameter to include per-vault transaction timelines (with running balances), organization details, and daily time series (vault-daily-stats for per-vault, portfolio-daily-stats for portfolio-level, or daily-stats for both). Uses FIFO accounting for cost basis tracking. Supports optional date range filtering — when startDate is provided, all prior transactions are used to compute the opening position. Authentication is optional but affects results: unauthenticated requests only see vaults belonging to public organizations; authenticated callers also see vaults of private organizations they have access to.
  */
 export const getDepositorPortfolio = <ThrowOnError extends boolean = false>(options: Options<GetDepositorPortfolioData, ThrowOnError>) => (options.client ?? client).get<GetDepositorPortfolioResponses, GetDepositorPortfolioErrors, ThrowOnError>({
     security: [
@@ -581,7 +695,7 @@ export const getBenchmarkVaultApy = <ThrowOnError extends boolean = false>(optio
 /**
  * Get historical benchmark rate
  *
- * Returns a daily timeseries of a benchmark rate from the prices table. Use symbol FED_FUNDS_RATE for the Federal Funds Effective Rate.
+ * Returns a daily timeseries of a benchmark rate from the prices table. Supported symbols: FED_FUNDS_RATE (Federal Funds Effective Rate) and SOFR_30D_AVG (30-Day Average SOFR).
  */
 export const getBenchmarkRate = <ThrowOnError extends boolean = false>(options?: Options<GetBenchmarkRateData, ThrowOnError>) => (options?.client ?? client).get<GetBenchmarkRateResponses, GetBenchmarkRateErrors, ThrowOnError>({
     security: [
@@ -654,11 +768,41 @@ export const getCreditFacilityProposals = <ThrowOnError extends boolean = false>
 });
 
 /**
+ * List servicings
+ *
+ * List enabled Servicings (per-borrower relationship hubs). Only applicable to v3 of the protocol. Authentication is required. Users see servicings for borrowers they have access to.
+ */
+export const listServicings = <ThrowOnError extends boolean = false>(options?: Options<ListServicingsData, ThrowOnError>) => (options?.client ?? client).get<ListServicingsResponses, ListServicingsErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/servicings',
+    ...options
+});
+
+/**
+ * Get servicing by ID
+ *
+ * Get a single Servicing by ID. Only applicable to v3 of the protocol. Authentication is required.
+ */
+export const getServicing = <ThrowOnError extends boolean = false>(options: Options<GetServicingData, ThrowOnError>) => (options.client ?? client).get<GetServicingResponses, GetServicingErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/servicings/{id}',
+    ...options
+});
+
+/**
  * List borrowers
  *
  * List enabled borrower organizations. Authentication is optional but affects results.
  */
-export const listBorrowers = <ThrowOnError extends boolean = false>(options?: Options<ListBorrowersData, ThrowOnError>) => (options?.client ?? client).get<ListBorrowersResponses, unknown, ThrowOnError>({
+export const listBorrowers = <ThrowOnError extends boolean = false>(options?: Options<ListBorrowersData, ThrowOnError>) => (options?.client ?? client).get<ListBorrowersResponses, ListBorrowersErrors, ThrowOnError>({
     security: [
         { name: 'x-api-key', type: 'apiKey' },
         { scheme: 'bearer', type: 'http' },
@@ -684,9 +828,13 @@ export const getBorrower = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * Get borrower credit line logs
+ * Get borrower activity logs
  *
- * Get on-chain credit line logs for a borrower.
+ * Get on-chain activity logs for a borrower. Works for both v2 and v3 borrowers, and contains two kinds of events:
+ * - **Financing events** — borrows/draws, repayments, deposits, withdrawals, fees, and (v3) interest accruals, emitted by the borrower's credit facilities.
+ * - **Status events** (v3 only) — covenant, collateral, and servicing changes.
+ *
+ * Each item carries a `source` (`facility`, `servicing`, `covenant`, or `collateral`) indicating which contract emitted it, and `lineTokenId` identifying the individual credit line (position) where applicable.
  *
  * Supports three response formats via the `format` query parameter:
  * - **json** (default) — paginated JSON (default limit 20, max 1000).
@@ -701,7 +849,9 @@ export const getBorrower = <ThrowOnError extends boolean = false>(options: Optio
  * es.addEventListener('done', (e) => { console.log('total:', JSON.parse(e.data).total); es.close(); });
  * ```
  *
- * Event types: AddCredit, RepayPrincipal, RepayInterest, IncreaseCredit, ReservesChanged, Borrow, WithdrawDeposit, WithdrawProfit, PayServicingFee, TransferOriginationFee.
+ * Event types by protocol version —
+ * - **v1/v2**: AddCredit, Borrow, IncreaseCredit, PayServicingFee, RepayInterest, RepayPrincipal, ReservesChanged, TransferOriginationFee, WithdrawDeposit, WithdrawProfit
+ * - **v3**: AdvanceRateUpdated, Attested, BreachCured, BreachDeclared, Checkpointed, Claimed, CloseSurplusRecorded, Closed, CollateralAdded, CollateralReleaseFailed, CollateralReleased, CollateralRemoved, CommitmentAccrued, CommitmentClaimed, CommitmentClosed, CommitmentDrawn, CommitmentRepaid, CovenantAdded, CovenantEvalFailed, CovenantRemoved, FacilityAdded, FacilityCloseFailed, FacilityClosed, FacilityRemoved, Liquidated, Operated, OperatorUpdated, Originated, OwnerWithdrawn, Refinanced, ReleaseFailed, Released, ServicingClosed, SurplusClaimed, TargetAdded, TargetReleaseFailed, TargetReleased, TargetRemoved, TrusteeSet
  */
 export const getBorrowerLogs = <ThrowOnError extends boolean = false>(options: Options<GetBorrowerLogsData, ThrowOnError>) => (options.client ?? client).get<GetBorrowerLogsResponses, GetBorrowerLogsErrors, ThrowOnError>({
     security: [
@@ -733,7 +883,7 @@ export const getBorrowerAnalytics = <ThrowOnError extends boolean = false>(optio
  *
  * List enabled vault curator organizations. Authentication is optional but affects results.
  */
-export const listVaultCurators = <ThrowOnError extends boolean = false>(options?: Options<ListVaultCuratorsData, ThrowOnError>) => (options?.client ?? client).get<ListVaultCuratorsResponses, unknown, ThrowOnError>({
+export const listVaultCurators = <ThrowOnError extends boolean = false>(options?: Options<ListVaultCuratorsData, ThrowOnError>) => (options?.client ?? client).get<ListVaultCuratorsResponses, ListVaultCuratorsErrors, ThrowOnError>({
     security: [
         { name: 'x-api-key', type: 'apiKey' },
         { scheme: 'bearer', type: 'http' },
@@ -870,6 +1020,199 @@ export const rejectWhitelistRequest = <ThrowOnError extends boolean = false>(opt
 });
 
 /**
+ * List vault epochs
+ *
+ * List deposit-window epochs for a vault. Requires viewer role for the vault's organization.
+ */
+export const listVaultEpochs = <ThrowOnError extends boolean = false>(options: Options<ListVaultEpochsData, ThrowOnError>) => (options.client ?? client).get<unknown, ListVaultEpochsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/epochs',
+    ...options
+});
+
+/**
+ * Create a vault epoch
+ *
+ * Create a deposit-window epoch for a vault. Requires admin role for the vault's organization.
+ */
+export const createVaultEpoch = <ThrowOnError extends boolean = false>(options: Options<CreateVaultEpochData, ThrowOnError>) => (options.client ?? client).post<unknown, CreateVaultEpochErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/epochs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a vault epoch
+ *
+ * Delete a vault epoch. Requires admin role for the vault's organization.
+ */
+export const deleteVaultEpoch = <ThrowOnError extends boolean = false>(options: Options<DeleteVaultEpochData, ThrowOnError>) => (options.client ?? client).delete<unknown, DeleteVaultEpochErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/epochs/{epochId}',
+    ...options
+});
+
+/**
+ * Get a vault epoch
+ *
+ * Get a single vault epoch. Requires viewer role for the vault's organization.
+ */
+export const getVaultEpoch = <ThrowOnError extends boolean = false>(options: Options<GetVaultEpochData, ThrowOnError>) => (options.client ?? client).get<unknown, GetVaultEpochErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/epochs/{epochId}',
+    ...options
+});
+
+/**
+ * Update a vault epoch
+ *
+ * Update a vault epoch. Requires admin role for the vault's organization.
+ */
+export const updateVaultEpoch = <ThrowOnError extends boolean = false>(options: Options<UpdateVaultEpochData, ThrowOnError>) => (options.client ?? client).put<unknown, UpdateVaultEpochErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/epochs/{epochId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get a vault's borrower opportunities
+ *
+ * List the anonymous upcoming borrower opportunities for a vault. Returns rows when the vault is publicly listed OR the caller has viewer access to the vault's organization; otherwise 404. Authentication is optional.
+ */
+export const getVaultBorrowerOpportunities = <ThrowOnError extends boolean = false>(options: Options<GetVaultBorrowerOpportunitiesData, ThrowOnError>) => (options.client ?? client).get<GetVaultBorrowerOpportunitiesResponses, GetVaultBorrowerOpportunitiesErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/vaults/{vaultId}/borrower-opportunities',
+    ...options
+});
+
+/**
+ * Create a borrower opportunity
+ *
+ * Create a borrower opportunity for a vault. Requires admin role for the vault's organization.
+ */
+export const createVaultBorrowerOpportunity = <ThrowOnError extends boolean = false>(options: Options<CreateVaultBorrowerOpportunityData, ThrowOnError>) => (options.client ?? client).post<CreateVaultBorrowerOpportunityResponses, CreateVaultBorrowerOpportunityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/borrower-opportunities',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a borrower opportunity
+ *
+ * Delete a borrower opportunity. Requires admin role for the vault's organization. Hard delete — there is no archiving.
+ */
+export const deleteVaultBorrowerOpportunity = <ThrowOnError extends boolean = false>(options: Options<DeleteVaultBorrowerOpportunityData, ThrowOnError>) => (options.client ?? client).delete<DeleteVaultBorrowerOpportunityResponses, DeleteVaultBorrowerOpportunityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/borrower-opportunities/{opportunityId}',
+    ...options
+});
+
+/**
+ * Update a borrower opportunity
+ *
+ * Update a borrower opportunity. Requires admin role for the vault's organization.
+ */
+export const updateVaultBorrowerOpportunity = <ThrowOnError extends boolean = false>(options: Options<UpdateVaultBorrowerOpportunityData, ThrowOnError>) => (options.client ?? client).put<UpdateVaultBorrowerOpportunityResponses, UpdateVaultBorrowerOpportunityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/borrower-opportunities/{opportunityId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get the origination pipeline for a vault (whitelisted depositors only)
+ *
+ * Pre-commitment deal flow for the vault, with derived stats, a stage board, and declines grouped by reason. Unlike the other depositor-app surfaces this is NOT anonymous: it returns 403 unless the caller is a whitelisted depositor of this vault, holds a role on the vault's curator org, or is a platform admin. Every figure is a projection about deals that are not signed — `basis` is always `pre_commitment_estimate` and `contractual` is always false. Money fields are smallest-unit integer strings; format them with `decimals`. Fields that could not be computed are named in `unavailable` and returned as null, never as 0.
+ */
+export const getVaultOrigination = <ThrowOnError extends boolean = false>(options: Options<GetVaultOriginationData, ThrowOnError>) => (options.client ?? client).get<GetVaultOriginationResponses, GetVaultOriginationErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/vaults/{vaultId}/origination',
+    ...options
+});
+
+/**
+ * List origination opportunities for a vault (curator: viewer)
+ *
+ * All pipeline rows for the vault in curator board order (sortOrder, then label). Requires a viewer role on the vault's curator org.
+ */
+export const listOriginationOpportunities = <ThrowOnError extends boolean = false>(options: Options<ListOriginationOpportunitiesData, ThrowOnError>) => (options.client ?? client).get<ListOriginationOpportunitiesResponses, ListOriginationOpportunitiesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/origination/opportunities',
+    ...options
+});
+
+/**
+ * Create an origination opportunity (curator: admin)
+ *
+ * Adds a pipeline row. `label` must be unique for the vault — a duplicate returns 400. Requires an admin role on the vault's curator org.
+ */
+export const createOriginationOpportunity = <ThrowOnError extends boolean = false>(options: Options<CreateOriginationOpportunityData, ThrowOnError>) => (options.client ?? client).post<CreateOriginationOpportunityResponses, CreateOriginationOpportunityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/origination/opportunities',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete an origination opportunity (curator: admin)
+ */
+export const deleteOriginationOpportunity = <ThrowOnError extends boolean = false>(options: Options<DeleteOriginationOpportunityData, ThrowOnError>) => (options.client ?? client).delete<DeleteOriginationOpportunityResponses, DeleteOriginationOpportunityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/origination/opportunities/{opportunityId}',
+    ...options
+});
+
+/**
+ * Get a single origination opportunity (curator: viewer)
+ */
+export const getOriginationOpportunity = <ThrowOnError extends boolean = false>(options: Options<GetOriginationOpportunityData, ThrowOnError>) => (options.client ?? client).get<GetOriginationOpportunityResponses, GetOriginationOpportunityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/origination/opportunities/{opportunityId}',
+    ...options
+});
+
+/**
+ * Update an origination opportunity (curator: admin)
+ *
+ * Partial update — only supplied fields change. An explicit null clears a nullable field. Requires an admin role on the vault's curator org.
+ */
+export const updateOriginationOpportunity = <ThrowOnError extends boolean = false>(options: Options<UpdateOriginationOpportunityData, ThrowOnError>) => (options.client ?? client).put<UpdateOriginationOpportunityResponses, UpdateOriginationOpportunityErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/vaults/{vaultId}/origination/opportunities/{opportunityId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Generate wallet attestation challenge
  *
  * Generate a challenge message for the given wallet address. The user must sign this message to prove ownership.
@@ -926,20 +1269,6 @@ export const updateEmailSubscriptions = <ThrowOnError extends boolean = false>(o
 });
 
 /**
- * Redirect to /account (non-destructive)
- *
- * Non-destructive: redirects to the /account preferences page where the user can manually unsubscribe. We deliberately do NOT delete the subscription row from a GET handler because email clients (Gmail Smart Linking, link-safety scanners) prefetch URLs in emails — a destructive GET would let those prefetchers silently unsubscribe users. The actual unsubscribe write happens via the RFC 8058 POST endpoint (one-click from Gmail/Yahoo inbox UI) or by the user explicitly unticking a cell on /account.
- */
-export const unsubscribeViaLink = <ThrowOnError extends boolean = false>(options: Options<UnsubscribeViaLinkData, ThrowOnError>) => (options.client ?? client).get<unknown, unknown, ThrowOnError>({ url: '/email/unsubscribe', ...options });
-
-/**
- * RFC 8058 one-click unsubscribe (mail-provider POST)
- *
- * POST endpoint mail providers hit when the user clicks the inbox "Unsubscribe" button. Same effect as the GET version (delete the row) but returns 200 with no redirect. Per RFC 8058 we accept the token on the querystring and acknowledge the body `List-Unsubscribe=One-Click` parameter.
- */
-export const unsubscribeViaOneClick = <ThrowOnError extends boolean = false>(options: Options<UnsubscribeViaOneClickData, ThrowOnError>) => (options.client ?? client).post<UnsubscribeViaOneClickResponses, unknown, ThrowOnError>({ url: '/email/unsubscribe', ...options });
-
-/**
  * List org multisig wallets
  *
  * List Safe multisig wallets registered to an organization, with on-chain owner resolution and attestation status.
@@ -952,6 +1281,888 @@ export const listOrgMultisigs = <ThrowOnError extends boolean = false>(options: 
     ],
     url: '/v3/organizations/{orgId}/multisigs',
     ...options
+});
+
+/**
+ * List organization members
+ *
+ * List the members of an organization, with their role. Restricted to organizations the authenticated user is a member of (minimum role: viewer).
+ */
+export const listOrgMembers = <ThrowOnError extends boolean = false>(options: Options<ListOrgMembersData, ThrowOnError>) => (options.client ?? client).get<ListOrgMembersResponses, ListOrgMembersErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/organizations/{orgId}/members',
+    ...options
+});
+
+/**
+ * Add an organization member
+ *
+ * Add a member to an organization by email, creating their user record and sign-in account if needed. Requires the admin role in the organization.
+ *
+ * `role` is `viewer` (read only) by default, or `admin` (write access: manage the organization, invite members, act on organization surfaces). Inviting an existing member returns 409 and does not change their role.
+ */
+export const addOrgMember = <ThrowOnError extends boolean = false>(options: Options<AddOrgMemberData, ThrowOnError>) => (options.client ?? client).post<AddOrgMemberResponses, AddOrgMemberErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/organizations/{orgId}/members',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List the caller's to-dos in an organization
+ *
+ * Everything waiting on the signed-in user for one organization, already filtered and sorted: Turnkey approvals (soonest expiry first), then each vault's deposit, redemption and whitelist queues (vaults by label), then credit and refinance proposals on the organization's own facilities that wait on the borrower (newest first), then credit line deadlines (the borrower's, then the curator's, each earliest first), and last any new-credit proposal that names a lender no organization has registered (newest first; anyone can create these, so they never come ahead of the rest). Each kind is read by the same service the Manage app's own pages use, so the list agrees with them. Paged: `limit` items are returned (20 unless asked otherwise) with `nextCursor` to pass back as `cursor` for the page after, null on the last page; `count`, `partial` and `failedSources` describe the whole list on every page. Each page is cut from the list as it is at that moment, so while the list changes an item can repeat or be skipped between pages: de-duplicate by `id`. An item id is unique in the list except in one rare case (the same proposal registered on two facilities of one organization). Always computed fresh, so it reflects what the caller just did. Turnkey items are computed for the caller, so two members of one organization can get different lists. Returns 403 unless the caller is a member of the organization. A failed lookup does not fail the list: the rest is returned with `partial: true` and the kind named in `failedSources`.
+ */
+export const listMyTodos = <ThrowOnError extends boolean = false>(options: Options<ListMyTodosData, ThrowOnError>) => (options.client ?? client).get<ListMyTodosResponses, ListMyTodosErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/me/todos',
+    ...options
+});
+
+/**
+ * Count the caller's to-dos in an organization
+ *
+ * The sidebar badge: the sum of every to-do's `count`, and whether the list behind it is partial. Cached for up to 30 seconds per user and organization, so it is cheap to poll; the `count` on the list is always current, and this one can trail it by that long. Returns 403 unless the caller is a member of the organization.
+ */
+export const countMyTodos = <ThrowOnError extends boolean = false>(options: Options<CountMyTodosData, ThrowOnError>) => (options.client ?? client).get<CountMyTodosResponses, CountMyTodosErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }, { scheme: 'bearer', type: 'http' }],
+    url: '/v3/me/todos/count',
+    ...options
+});
+
+/**
+ * Get an on-chain send by id
+ *
+ * Read-only status lookup, scoped to the authenticated organization (API-5: reads keep their path variable).
+ */
+export const getOnchainSend = <ThrowOnError extends boolean = false>(options: Options<GetOnchainSendData, ThrowOnError>) => (options.client ?? client).get<GetOnchainSendResponses, GetOnchainSendErrors, ThrowOnError>({ url: '/v3/onchain/sends/{id}', ...options });
+
+/**
+ * Borrower verb: borrow
+ */
+export const borrowerVerbBorrow = <ThrowOnError extends boolean = false>(options: Options<BorrowerVerbBorrowData, ThrowOnError>) => (options.client ?? client).post<BorrowerVerbBorrowResponses, BorrowerVerbBorrowErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/borrower/borrow',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Borrower verb: repay
+ */
+export const borrowerVerbRepay = <ThrowOnError extends boolean = false>(options: Options<BorrowerVerbRepayData, ThrowOnError>) => (options.client ?? client).post<BorrowerVerbRepayResponses, BorrowerVerbRepayErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/borrower/repay',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Borrower verb: accept-prepare (prepare — returns calldata for the borrower to passkey-stamp, submits nothing)
+ */
+export const borrowerVerbAcceptPrepare = <ThrowOnError extends boolean = false>(options: Options<BorrowerVerbAcceptPrepareData, ThrowOnError>) => (options.client ?? client).post<BorrowerVerbAcceptPrepareResponses, BorrowerVerbAcceptPrepareErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/borrower/accept-prepare',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Borrower verb: refinance-prepare (prepare — returns calldata for the borrower to passkey-stamp, submits nothing)
+ */
+export const borrowerVerbRefinancePrepare = <ThrowOnError extends boolean = false>(options: Options<BorrowerVerbRefinancePrepareData, ThrowOnError>) => (options.client ?? client).post<BorrowerVerbRefinancePrepareResponses, BorrowerVerbRefinancePrepareErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/borrower/refinance-prepare',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Borrower verb: set-fees-prepare (prepare — returns calldata for the borrower to passkey-stamp, submits nothing)
+ */
+export const borrowerVerbSetFeesPrepare = <ThrowOnError extends boolean = false>(options: Options<BorrowerVerbSetFeesPrepareData, ThrowOnError>) => (options.client ?? client).post<BorrowerVerbSetFeesPrepareResponses, BorrowerVerbSetFeesPrepareErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/borrower/set-fees-prepare',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Borrower verb: revoke-consent
+ */
+export const borrowerVerbRevokeConsent = <ThrowOnError extends boolean = false>(options: Options<BorrowerVerbRevokeConsentData, ThrowOnError>) => (options.client ?? client).post<BorrowerVerbRevokeConsentResponses, BorrowerVerbRevokeConsentErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/borrower/revoke-consent',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Accept (addCredit): v1 session-key execute (202 transactionHash) or v2 passkey relay (202 activityId)
+ */
+export const borrowerAcceptSubmit = <ThrowOnError extends boolean = false>(options: Options<BorrowerAcceptSubmitData, ThrowOnError>) => (options.client ?? client).post<BorrowerAcceptSubmitResponses, BorrowerAcceptSubmitErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/accept-submit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Refinance: v1 session-key execute (202 transactionHash) or v2 passkey relay (202 activityId)
+ */
+export const borrowerRefinanceSubmit = <ThrowOnError extends boolean = false>(options: Options<BorrowerRefinanceSubmitData, ThrowOnError>) => (options.client ?? client).post<BorrowerRefinanceSubmitResponses, BorrowerRefinanceSubmitErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/refinance-submit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Accept a fee change (setFees): v2 passkey relay (202 activityId); v1 -> 503
+ */
+export const borrowerSetFeesSubmit = <ThrowOnError extends boolean = false>(options: Options<BorrowerSetFeesSubmitData, ThrowOnError>) => (options.client ?? client).post<BorrowerSetFeesSubmitResponses, BorrowerSetFeesSubmitErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/set-fees-submit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Relay a passkey-stamped activity approval to Turnkey
+ */
+export const borrowerApproveActivity = <ThrowOnError extends boolean = false>(options: Options<BorrowerApproveActivityData, ThrowOnError>) => (options.client ?? client).post<unknown, BorrowerApproveActivityErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/approve-activity',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Relay a passkey-stamped activity rejection to Turnkey
+ */
+export const borrowerRejectActivity = <ThrowOnError extends boolean = false>(options: Options<BorrowerRejectActivityData, ThrowOnError>) => (options.client ?? client).post<unknown, BorrowerRejectActivityErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/reject-activity',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Propose a new PaymentRails routing destination (passkey-stamped CREATE_POLICY_V3)
+ */
+export const borrowerRailsDestinationSubmit = <ThrowOnError extends boolean = false>(options: Options<BorrowerRailsDestinationSubmitData, ThrowOnError>) => (options.client ?? client).post<unknown, BorrowerRailsDestinationSubmitErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/rails-destination-submit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Prepare the exact-calldata preset policy for a new PaymentRails route (destination or swap setting)
+ */
+export const borrowerRailsDestinationPrepare = <ThrowOnError extends boolean = false>(options: Options<BorrowerRailsDestinationPrepareData, ThrowOnError>) => (options.client ?? client).post<unknown, BorrowerRailsDestinationPrepareErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/rails-destination-prepare',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Prepare the UPDATE_POLICY_V2 params to replace an existing rails preset in one activity
+ */
+export const borrowerRailsPresetReplacePrepare = <ThrowOnError extends boolean = false>(options: Options<BorrowerRailsPresetReplacePrepareData, ThrowOnError>) => (options.client ?? client).post<unknown, BorrowerRailsPresetReplacePrepareErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/rails-preset-replace-prepare',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Prepare the UPDATE_POLICY_V2 params to add-to or remove-one-pair-from an existing merged rails route
+ */
+export const borrowerRailsPresetChangePrepare = <ThrowOnError extends boolean = false>(options: Options<BorrowerRailsPresetChangePrepareData, ThrowOnError>) => (options.client ?? client).post<unknown, BorrowerRailsPresetChangePrepareErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/rails-preset-change-prepare',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Prepare the Atum sign-policy companion DELETE for removing a whole rails route
+ */
+export const borrowerRailsRouteRemovalPrepare = <ThrowOnError extends boolean = false>(options: Options<BorrowerRailsRouteRemovalPrepareData, ThrowOnError>) => (options.client ?? client).post<unknown, BorrowerRailsRouteRemovalPrepareErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/rails-route-removal-prepare',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Prepare the UPDATE_POLICY_V2 params to add-to or remove-one-of-several-from a merged borrow-routine line
+ */
+export const borrowerBorrowDestinationChangePrepare = <ThrowOnError extends boolean = false>(options: Options<BorrowerBorrowDestinationChangePrepareData, ThrowOnError>) => (options.client ?? client).post<unknown, BorrowerBorrowDestinationChangePrepareErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/borrow-destination-change-prepare',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The borrower's payment-rails setup: rails, modules, presets per token, live preset, pending edits, caps
+ */
+export const getBorrowerPaymentRails = <ThrowOnError extends boolean = false>(options?: Options<GetBorrowerPaymentRailsData, ThrowOnError>) => (options?.client ?? client).get<GetBorrowerPaymentRailsResponses, GetBorrowerPaymentRailsErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/payment-rails',
+    ...options
+});
+
+/**
+ * List sub-org activities awaiting the borrower's passkey approval
+ */
+export const listBorrowerActivities = <ThrowOnError extends boolean = false>(options?: Options<ListBorrowerActivitiesData, ThrowOnError>) => (options?.client ?? client).get<ListBorrowerActivitiesResponses, ListBorrowerActivitiesErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/activities',
+    ...options
+});
+
+/**
+ * The borrower's LIVE (not yet on-chain-settled) CowSwap orders, each cancellable
+ */
+export const listBorrowerCowswapOrders = <ThrowOnError extends boolean = false>(options?: Options<ListBorrowerCowswapOrdersData, ThrowOnError>) => (options?.client ?? client).get<ListBorrowerCowswapOrdersResponses, ListBorrowerCowswapOrdersErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/cowswap-orders',
+    ...options
+});
+
+/**
+ * Prepare the exact cancelOrder calldata for a borrower to passkey-stamp (submits nothing)
+ */
+export const borrowerCowswapCancelPrepare = <ThrowOnError extends boolean = false>(options: Options<BorrowerCowswapCancelPrepareData, ThrowOnError>) => (options.client ?? client).post<BorrowerCowswapCancelPrepareResponses, BorrowerCowswapCancelPrepareErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/cowswap-cancel-prepare',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Relay the borrower's passkey-stamped CowSwap cancelOrder send to Turnkey
+ */
+export const borrowerCowswapCancelSubmit = <ThrowOnError extends boolean = false>(options: Options<BorrowerCowswapCancelSubmitData, ThrowOnError>) => (options.client ?? client).post<BorrowerCowswapCancelSubmitResponses, BorrowerCowswapCancelSubmitErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/cowswap-cancel-submit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read one on-chain send owned by the caller's organization
+ */
+export const getBorrowerSend = <ThrowOnError extends boolean = false>(options: Options<GetBorrowerSendData, ThrowOnError>) => (options.client ?? client).get<GetBorrowerSendResponses, GetBorrowerSendErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/onchain/legacy/borrower/send',
+    ...options
+});
+
+/**
+ * Ops verb: claim-revenue
+ */
+export const opsVerbClaimRevenue = <ThrowOnError extends boolean = false>(options: Options<OpsVerbClaimRevenueData, ThrowOnError>) => (options.client ?? client).post<OpsVerbClaimRevenueResponses, OpsVerbClaimRevenueErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/claim-revenue',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: pull-tokens
+ */
+export const opsVerbPullTokens = <ThrowOnError extends boolean = false>(options: Options<OpsVerbPullTokensData, ThrowOnError>) => (options.client ?? client).post<OpsVerbPullTokensResponses, OpsVerbPullTokensErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/pull-tokens',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: claim-and-repay
+ */
+export const opsVerbClaimAndRepay = <ThrowOnError extends boolean = false>(options: Options<OpsVerbClaimAndRepayData, ThrowOnError>) => (options.client ?? client).post<OpsVerbClaimAndRepayResponses, OpsVerbClaimAndRepayErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/claim-and-repay',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: forward
+ */
+export const opsVerbForward = <ThrowOnError extends boolean = false>(options: Options<OpsVerbForwardData, ThrowOnError>) => (options.client ?? client).post<OpsVerbForwardResponses, OpsVerbForwardErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/forward',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: bridge
+ */
+export const opsVerbBridge = <ThrowOnError extends boolean = false>(options: Options<OpsVerbBridgeData, ThrowOnError>) => (options.client ?? client).post<OpsVerbBridgeResponses, OpsVerbBridgeErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/bridge',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: healthcheck
+ */
+export const opsVerbHealthcheck = <ThrowOnError extends boolean = false>(options: Options<OpsVerbHealthcheckData, ThrowOnError>) => (options.client ?? client).post<OpsVerbHealthcheckResponses, OpsVerbHealthcheckErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/healthcheck',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: accrue-fees
+ */
+export const opsVerbAccrueFees = <ThrowOnError extends boolean = false>(options: Options<OpsVerbAccrueFeesData, ThrowOnError>) => (options.client ?? client).post<OpsVerbAccrueFeesResponses, OpsVerbAccrueFeesErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/accrue-fees',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: liquidation/arm
+ */
+export const opsVerbLiquidationArm = <ThrowOnError extends boolean = false>(options: Options<OpsVerbLiquidationArmData, ThrowOnError>) => (options.client ?? client).post<OpsVerbLiquidationArmResponses, OpsVerbLiquidationArmErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/liquidation/arm',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: liquidation/execute
+ */
+export const opsVerbLiquidationExecute = <ThrowOnError extends boolean = false>(options: Options<OpsVerbLiquidationExecuteData, ThrowOnError>) => (options.client ?? client).post<OpsVerbLiquidationExecuteResponses, OpsVerbLiquidationExecuteErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/liquidation/execute',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: liquidation/emergency
+ */
+export const opsVerbLiquidationEmergency = <ThrowOnError extends boolean = false>(options: Options<OpsVerbLiquidationEmergencyData, ThrowOnError>) => (options.client ?? client).post<OpsVerbLiquidationEmergencyResponses, OpsVerbLiquidationEmergencyErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/liquidation/emergency',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: cctp/receive
+ */
+export const opsVerbCctpReceive = <ThrowOnError extends boolean = false>(options: Options<OpsVerbCctpReceiveData, ThrowOnError>) => (options.client ?? client).post<OpsVerbCctpReceiveResponses, OpsVerbCctpReceiveErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/cctp/receive',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: solana/bridge
+ */
+export const opsVerbSolanaBridge = <ThrowOnError extends boolean = false>(options: Options<OpsVerbSolanaBridgeData, ThrowOnError>) => (options.client ?? client).post<OpsVerbSolanaBridgeResponses, OpsVerbSolanaBridgeErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/solana/bridge',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: solana/cctp-reclaim-event-account
+ */
+export const opsVerbSolanaCctpReclaimEventAccount = <ThrowOnError extends boolean = false>(options: Options<OpsVerbSolanaCctpReclaimEventAccountData, ThrowOnError>) => (options.client ?? client).post<OpsVerbSolanaCctpReclaimEventAccountResponses, OpsVerbSolanaCctpReclaimEventAccountErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/solana/cctp-reclaim-event-account',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: cowswap/execute
+ */
+export const opsVerbCowswapExecute = <ThrowOnError extends boolean = false>(options: Options<OpsVerbCowswapExecuteData, ThrowOnError>) => (options.client ?? client).post<OpsVerbCowswapExecuteResponses, OpsVerbCowswapExecuteErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/cowswap/execute',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: cowswap/cancel
+ */
+export const opsVerbCowswapCancel = <ThrowOnError extends boolean = false>(options: Options<OpsVerbCowswapCancelData, ThrowOnError>) => (options.client ?? client).post<OpsVerbCowswapCancelResponses, OpsVerbCowswapCancelErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/cowswap/cancel',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: rails/apply-preset
+ */
+export const opsVerbRailsApplyPreset = <ThrowOnError extends boolean = false>(options: Options<OpsVerbRailsApplyPresetData, ThrowOnError>) => (options.client ?? client).post<OpsVerbRailsApplyPresetResponses, OpsVerbRailsApplyPresetErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/rails/apply-preset',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: rails/accept-ownership
+ */
+export const opsVerbRailsAcceptOwnership = <ThrowOnError extends boolean = false>(options: Options<OpsVerbRailsAcceptOwnershipData, ThrowOnError>) => (options.client ?? client).post<OpsVerbRailsAcceptOwnershipResponses, OpsVerbRailsAcceptOwnershipErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/rails/accept-ownership',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: rails/sweep-native
+ */
+export const opsVerbRailsSweepNative = <ThrowOnError extends boolean = false>(options: Options<OpsVerbRailsSweepNativeData, ThrowOnError>) => (options.client ?? client).post<OpsVerbRailsSweepNativeResponses, OpsVerbRailsSweepNativeErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/rails/sweep-native',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: atum/execute
+ */
+export const opsVerbAtumExecute = <ThrowOnError extends boolean = false>(options: Options<OpsVerbAtumExecuteData, ThrowOnError>) => (options.client ?? client).post<OpsVerbAtumExecuteResponses, OpsVerbAtumExecuteErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/atum/execute',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: atum/sync-allowance
+ */
+export const opsVerbAtumSyncAllowance = <ThrowOnError extends boolean = false>(options: Options<OpsVerbAtumSyncAllowanceData, ThrowOnError>) => (options.client ?? client).post<OpsVerbAtumSyncAllowanceResponses, OpsVerbAtumSyncAllowanceErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/atum/sync-allowance',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: atum/invalidate-digest
+ */
+export const opsVerbAtumInvalidateDigest = <ThrowOnError extends boolean = false>(options: Options<OpsVerbAtumInvalidateDigestData, ThrowOnError>) => (options.client ?? client).post<OpsVerbAtumInvalidateDigestResponses, OpsVerbAtumInvalidateDigestErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/atum/invalidate-digest',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: atum/pause
+ */
+export const opsVerbAtumPause = <ThrowOnError extends boolean = false>(options: Options<OpsVerbAtumPauseData, ThrowOnError>) => (options.client ?? client).post<OpsVerbAtumPauseResponses, OpsVerbAtumPauseErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/atum/pause',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: atum/unpause
+ */
+export const opsVerbAtumUnpause = <ThrowOnError extends boolean = false>(options: Options<OpsVerbAtumUnpauseData, ThrowOnError>) => (options.client ?? client).post<OpsVerbAtumUnpauseResponses, OpsVerbAtumUnpauseErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/atum/unpause',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: atum/return-token-balance
+ */
+export const opsVerbAtumReturnTokenBalance = <ThrowOnError extends boolean = false>(options: Options<OpsVerbAtumReturnTokenBalanceData, ThrowOnError>) => (options.client ?? client).post<OpsVerbAtumReturnTokenBalanceResponses, OpsVerbAtumReturnTokenBalanceErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/atum/return-token-balance',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ops verb: borrow
+ */
+export const opsVerbBorrow = <ThrowOnError extends boolean = false>(options: Options<OpsVerbBorrowData, ThrowOnError>) => (options.client ?? client).post<OpsVerbBorrowResponses, OpsVerbBorrowErrors, ThrowOnError>({
+    url: '/v3/onchain/legacy/ops/borrow',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Resolve the authenticated organization's borrower wallet
+ */
+export const getBorrowerWallet = <ThrowOnError extends boolean = false>(options?: Options<GetBorrowerWalletData, ThrowOnError>) => (options?.client ?? client).get<GetBorrowerWalletResponses, GetBorrowerWalletErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/wallet',
+    ...options
+});
+
+/**
+ * List the borrower sub-org's currently bound active lines
+ */
+export const listBorrowerLines = <ThrowOnError extends boolean = false>(options?: Options<ListBorrowerLinesData, ThrowOnError>) => (options?.client ?? client).get<ListBorrowerLinesResponses, ListBorrowerLinesErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/lines',
+    ...options
+});
+
+/**
+ * Borrower passkey enrollment status (pending / approved / consumed / rejected / none)
+ */
+export const getBorrowerEnrollment = <ThrowOnError extends boolean = false>(options?: Options<GetBorrowerEnrollmentData, ThrowOnError>) => (options?.client ?? client).get<unknown, GetBorrowerEnrollmentErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/enrollment',
+    ...options
+});
+
+/**
+ * List the authenticated caller's OWN passkey enrollment rows (multi-device)
+ */
+export const listBorrowerOwnEnrollmentDevices = <ThrowOnError extends boolean = false>(options?: Options<ListBorrowerOwnEnrollmentDevicesData, ThrowOnError>) => (options?.client ?? client).get<ListBorrowerOwnEnrollmentDevicesResponses, ListBorrowerOwnEnrollmentDevicesErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/enrollment/devices',
+    ...options
+});
+
+/**
+ * List every enrollment for the org (status only, never the raw attestation)
+ */
+export const listBorrowerEnrollments = <ThrowOnError extends boolean = false>(options?: Options<ListBorrowerEnrollmentsData, ThrowOnError>) => (options?.client ?? client).get<ListBorrowerEnrollmentsResponses, ListBorrowerEnrollmentsErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/enrollments',
+    ...options
+});
+
+/**
+ * List the policies in force on the borrower sub-org (+ approved destinations)
+ */
+export const listBorrowerPolicies = <ThrowOnError extends boolean = false>(options?: Options<ListBorrowerPoliciesData, ThrowOnError>) => (options?.client ?? client).get<ListBorrowerPoliciesResponses, ListBorrowerPoliciesErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/policies',
+    ...options
+});
+
+/**
+ * Store the borrower's WebAuthn passkey attestation pending provisioning
+ */
+export const enrollBorrowerPasskey = <ThrowOnError extends boolean = false>(options: Options<EnrollBorrowerPasskeyData, ThrowOnError>) => (options.client ?? client).post<EnrollBorrowerPasskeyResponses, EnrollBorrowerPasskeyErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/enroll-passkey',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * File a removal request for one of the caller's own devices
+ */
+export const requestBorrowerDeviceRevoke = <ThrowOnError extends boolean = false>(options: Options<RequestBorrowerDeviceRevokeData, ThrowOnError>) => (options.client ?? client).post<unknown, RequestBorrowerDeviceRevokeErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/request-device-revoke',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Withdraw an open removal request for one of the caller's own devices
+ */
+export const withdrawBorrowerDeviceRevoke = <ThrowOnError extends boolean = false>(options: Options<WithdrawBorrowerDeviceRevokeData, ThrowOnError>) => (options.client ?? client).post<unknown, WithdrawBorrowerDeviceRevokeErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/withdraw-device-revoke-request',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Relay a passkey-stamped wallet-export activity to Turnkey
+ */
+export const exportBorrowerWallet = <ThrowOnError extends boolean = false>(options: Options<ExportBorrowerWalletData, ThrowOnError>) => (options.client ?? client).post<unknown, ExportBorrowerWalletErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/export-wallet',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Relay passkey-stamped policy create/delete activities for a new line (parks for consensus)
+ */
+export const applyBorrowerLineChangeSet = <ThrowOnError extends boolean = false>(options: Options<ApplyBorrowerLineChangeSetData, ThrowOnError>) => (options.client ?? client).post<unknown, ApplyBorrowerLineChangeSetErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/apply-line-policies',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Prepare the policy to propose a new borrow destination (allowlist addition)
+ */
+export const prepareBorrowerDestination = <ThrowOnError extends boolean = false>(options: Options<PrepareBorrowerDestinationData, ThrowOnError>) => (options.client ?? client).post<unknown, PrepareBorrowerDestinationErrors, ThrowOnError>({
+    security: [
+        { name: 'x-api-key', type: 'apiKey' },
+        { scheme: 'bearer', type: 'http' },
+        { scheme: 'bearer', type: 'http' }
+    ],
+    url: '/v3/wallets/legacy/borrower/prepare-destination',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
